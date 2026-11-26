@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/documentgenerator"
@@ -53,6 +55,14 @@ func TestAppWithOutKafka(t *testing.T) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logger := supporting.NewLogging()
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	// инициализация модуля подключения к БД
 	apiDBS, err := databasestorageapi.New(
 		logger,
@@ -66,7 +76,7 @@ func TestAppWithOutKafka(t *testing.T) {
 	if err != nil {
 		log.Fatal("initialization module 'db':", err)
 	}
-	err = apiDBS.Start(ctx)
+	err = apiDBS.Start(ctx, promReg)
 	if err != nil {
 		log.Fatal("start module 'db':", err)
 	}
@@ -158,6 +168,8 @@ func TestAppWithOutKafka(t *testing.T) {
 	//wg.Go(func() {})
 	go func() {
 		//fmt.Println("гороутина запроса ID инцидентов")
+		// подсчет метрик для тестов
+		myTestMetric.Inc()
 
 		numberIncidentsHandled = handlerIncidentId(ctx, ch, logger, apiIrp, apiDBS)
 	}()
@@ -173,6 +185,12 @@ func TestAppWithOutKafka(t *testing.T) {
 
 	chDoneLog <- struct{}{}
 	chDoneRoute <- struct{}{}
+
+	// Проверяем результат, используя testutil
+	// testutil.ToFloat64 собирает данные именно из переданного коллектора
+	if val := testutil.ToFloat64(myTestMetric); val != 1 {
+		t.Errorf("expected 1, got %f", val)
+	}
 
 	fmt.Printf("\tfile test - Number incidents handled: %d\n", numberIncidentsHandled)
 

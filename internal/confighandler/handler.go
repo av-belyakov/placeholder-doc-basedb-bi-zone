@@ -220,6 +220,15 @@ func New(rootDir string) (*Config, error) {
 		if viper.IsSet("SERVICEMONITOR.port") {
 			cfg.ServiceMonitor.Port = viper.GetInt("SERVICEMONITOR.port")
 		}
+		if viper.IsSet("SERVICEMONITOR.lables.env") {
+			cfg.ServiceMonitor.Lables.Env = viper.GetString("SERVICEMONITOR.lables.env")
+		}
+		if viper.IsSet("SERVICEMONITOR.lables.service") {
+			cfg.ServiceMonitor.Lables.Service = viper.GetString("SERVICEMONITOR.lables.service")
+		}
+		if viper.IsSet("SERVICEMONITOR.lables.cluster") {
+			cfg.ServiceMonitor.Lables.Cluster = viper.GetString("SERVICEMONITOR.lables.cluster")
+		}
 
 		// настройки временного хранилища
 		if viper.IsSet("TEMPORARYSTORAGE.storage_object_ttl") {

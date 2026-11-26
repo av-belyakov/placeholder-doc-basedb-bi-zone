@@ -51,3 +51,7 @@ SERVICEMONITOR:
   enable: true
   host: localhost
   port: 6565
+  lables:
+    env: test
+    service: placeholder-docbasedb-bizone
+    cluster: es-1

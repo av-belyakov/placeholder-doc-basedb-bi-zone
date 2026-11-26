@@ -6,6 +6,7 @@ import (
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/interfaces"
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/databasestorageapi"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // *** для сообщений ***
@@ -51,6 +52,7 @@ func (l *Logging) Send(msgType, msgData string) {
 func DataBaseConnectionInitialization(
 	ctx context.Context,
 	logging interfaces.Logger,
+	reg *prometheus.Registry,
 	opts ...databasestorageapi.DatabaseStorageOptions,
 ) (*databasestorageapi.DatabaseStorage, error) {
 	var (
@@ -63,7 +65,7 @@ func DataBaseConnectionInitialization(
 		return apiDBS, err
 	}
 
-	if err := apiDBS.Start(ctx); err != nil {
+	if err := apiDBS.Start(ctx, reg); err != nil {
 		return apiDBS, err
 	}
 

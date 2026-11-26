@@ -14,7 +14,7 @@ func New(logger interfaces.Logger, opts ...DatabaseStorageOptions) (*DatabaseSto
 		logger:   logger,
 		chInput:  make(chan SettingsChanInput),
 		chOutput: make(chan SettingsChanOutput),
-		settings: settingsDatabaseStorage{
+		settings: settings{
 			maxGetDocumentsSize: 10,
 		},
 	}
@@ -26,6 +26,92 @@ func New(logger interfaces.Logger, opts ...DatabaseStorageOptions) (*DatabaseSto
 	}
 
 	return dbs, nil
+}
+
+func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundTripper {
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+
+	esT := &esTransport{
+		base:    rt,
+		metrics: *metrics,
+	}
+
+	return esT
+}
+
+func newEsMetrics(reg *prometheus.Registry, constLabels prometheus.Labels) *esMetrics {
+	wrapped := prometheus.WrapRegistererWith(constLabels, reg)
+
+	metrics := esMetrics{
+		// сколько активных запросов идёт в данный момент, может и расти, и падать
+		inFlight: prometheus.NewGauge(
+			prometheus.GaugeOpts{
+				Name: "es_requests_in_flight",
+				Help: "Активных запросов к Elasticsearch в данный момент времени",
+			},
+		),
+		// запросы по типам
+		requests: prometheus.NewCounterVec(
+			prometheus.CounterOpts{
+				Name: "es_client_requests_total",
+				Help: "HTTP-запросы к Elasticsearch по методу, нормализованному пути и коду ответа",
+			},
+			[]string{"method", "path", "code"},
+		),
+		// как долго запросы длятся, что бы считать p95/p99
+		// P95 и P99 — это перцентили, которые показывают задержки в «хвосте» распределения (медленные запросы).
+		// P95 — это значение, ниже которого лежит 95% замеров, а P99 — 99%.
+		queryDuration: prometheus.NewHistogramVec(
+			prometheus.HistogramOpts{
+				Name: "es_query_duration_seconds",
+				Help: "Длительность запросов к Elasticsearch",
+				// поисковые запросы к ES обычно дольше SQL:
+				// от ~1ms до единиц секунд
+				Buckets: []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
+			},
+			[]string{"operation", "index", "status"},
+		),
+		backoff: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name:    "es_backoff_seconds",
+			Help:    "Суммарное время, проведённое в backoff (паузах между ретраями) для одного логического запроса",
+			Buckets: []float64{.01, .025, .05, .1, .25, .5, 1, 2, 5},
+		}, []string{"method", "path"}),
+		//hitsTotal: prometheus.NewCounterVec(
+		//	prometheus.CounterOpts{
+		//		Name: "es_query_hits_total",
+		//		Help: "Суммарное число найденных документов.",
+		//	},
+		//	[]string{"index"},
+		//),
+		//emptyResults: prometheus.NewCounterVec(
+		//	prometheus.CounterOpts{
+		//		Name: "es_query_empty_results_total",
+		//		Help: "Запросов с нулём результатов.",
+		//	},
+		//	[]string{"index"},
+		//),
+		//documentsIndexed: prometheus.NewCounterVec(
+		//	prometheus.CounterOpts{
+		//		Name: "es_documents_indexed_total",
+		//		Help: "Проиндексированных документов.",
+		//	},
+		//	[]string{"index", "result"}, // created / updated / failed
+		//),
+	}
+
+	wrapped.MustRegister(
+		metrics.backoff,
+		metrics.inFlight,
+		metrics.requests,
+		metrics.queryDuration,
+		//esT.metrics.hitsTotal,
+		//esT.metrics.emptyResults,
+		//esT.metrics.documentsIndexed,
+	)
+
+	return &metrics
 }
 
 // WithHost имя или ip адрес хоста API
@@ -107,65 +193,29 @@ func WithMaxGetDocumentSize(v int) DatabaseStorageOptions {
 	}
 }
 
-func TransportWrapper(rt http.RoundTripper, reg *prometheus.Registry) http.RoundTripper {
-	esT := &esTransport{
-		base: rt,
-		metrics: metrics{
-			inFlight: prometheus.NewGauge(
-				prometheus.GaugeOpts{
-					Name: "es_requests_in_flight",
-					Help: "Активных запросов к ES сейчас.",
-				},
-			),
-			requests: prometheus.NewCounterVec(
-				prometheus.CounterOpts{
-					Name: "es_client_requests_total",
-					Help: "HTTP-запросы к Elasticsearch по методу, нормализованному пути и коду ответа",
-				},
-				[]string{"method", "path", "code"},
-			),
-			queryDuration: prometheus.NewHistogramVec(
-				prometheus.HistogramOpts{
-					Name: "es_query_duration_seconds",
-					Help: "Длительность запросов к Elasticsearch.",
-					// поисковые запросы к ES обычно дольше SQL:
-					// от ~1ms до единиц секунд
-					Buckets: []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
-				},
-				[]string{"operation", "index", "status"},
-			),
-			//hitsTotal: prometheus.NewCounterVec(
-			//	prometheus.CounterOpts{
-			//		Name: "es_query_hits_total",
-			//		Help: "Суммарное число найденных документов.",
-			//	},
-			//	[]string{"index"},
-			//),
-			//emptyResults: prometheus.NewCounterVec(
-			//	prometheus.CounterOpts{
-			//		Name: "es_query_empty_results_total",
-			//		Help: "Запросов с нулём результатов.",
-			//	},
-			//	[]string{"index"},
-			//),
-			//documentsIndexed: prometheus.NewCounterVec(
-			//	prometheus.CounterOpts{
-			//		Name: "es_documents_indexed_total",
-			//		Help: "Проиндексированных документов.",
-			//	},
-			//	[]string{"index", "result"}, // created / updated / failed
-			//),
-		},
+// WithLableEnv для prometheus неизменяемое окружение (prod, stage, dev)
+func WithLableEnv(v string) DatabaseStorageOptions {
+	return func(dbs *DatabaseStorage) error {
+		dbs.lables.env = v
+
+		return nil
 	}
+}
 
-	reg.MustRegister(
-		esT.metrics.inFlight,
-		esT.metrics.requests,
-		esT.metrics.queryDuration,
-		//esT.metrics.hitsTotal,
-		//esT.metrics.emptyResults,
-		//esT.metrics.documentsIndexed,
-	)
+// WithLableService для prometheus неизменяемое имя сервиса
+func WithLableService(v string) DatabaseStorageOptions {
+	return func(dbs *DatabaseStorage) error {
+		dbs.lables.service = v
 
-	return esT
+		return nil
+	}
+}
+
+// WithLableCluster для prometheus неизменяемое имя кластера
+func WithLableCluster(v string) DatabaseStorageOptions {
+	return func(dbs *DatabaseStorage) error {
+		dbs.lables.cluster = v
+
+		return nil
+	}
 }

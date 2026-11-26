@@ -2,6 +2,7 @@ package databasestorageapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/elastic/go-elasticsearch/v9"
 	"github.com/prometheus/client_golang/prometheus"
@@ -13,12 +14,13 @@ import (
 type DatabaseStorage struct {
 	logger   interfaces.Logger
 	client   *elasticsearch.Client
-	settings settingsDatabaseStorage
+	settings settings
+	lables   lables                  // константные (неизменяемые) метки для Prometheus (подробнее в methods.go)
 	chInput  chan SettingsChanInput  //канал для передачи данных в модуль
 	chOutput chan SettingsChanOutput //канал для приёма данных из модуля
 }
 
-type settingsDatabaseStorage struct {
+type settings struct {
 	storages            map[string]string //хранилища (в elasticsearch - индексы)
 	namedb              string            //наименование базы данных
 	user                string            //имя пользователя для аутентификации
@@ -26,6 +28,12 @@ type settingsDatabaseStorage struct {
 	host                string            //ip адрес или доменное имя
 	port                int               //сетевой порт
 	maxGetDocumentsSize int               //максимальное количество запрашиваемых документов
+}
+
+type lables struct {
+	env     string // окружение (prod, stage, dev)
+	cluster string // имя кластера ES, можно видеть нагрузку на каждый отдельно
+	service string // имя сервиса
 }
 
 // SettingsChanInput параметры канала для передачи данных в модуль
@@ -46,17 +54,23 @@ type SettingsChanOutput struct {
 type DatabaseStorageOptions func(*DatabaseStorage) error
 
 type esTransport struct {
-	metrics metrics
+	metrics esMetrics
 	base    http.RoundTripper
 }
 
-type metrics struct {
+type esMetrics struct {
 	inFlight         prometheus.Gauge
+	backoff          *prometheus.HistogramVec
 	requests         *prometheus.CounterVec
 	hitsTotal        *prometheus.CounterVec
 	emptyResults     *prometheus.CounterVec
 	queryDuration    *prometheus.HistogramVec
 	documentsIndexed *prometheus.CounterVec
+}
+
+type backoffState struct {
+	lastEnd time.Time
+	total   time.Duration
 }
 
 //****** для объектов типа VerifiedBiZoneAlerts *******
@@ -121,8 +135,8 @@ type TemplateAdditionalInformation struct {
 
 // OptionsTotal опции в результате поиска
 type OptionsTotal struct {
-	Relation string `json:"relation"` //отношение (==, >, <)
-	Value    int    `json:"value"`    //количество найденных значений
+	Relation string `json:"relation"` // отношение (==, >, <)
+	Value    int    `json:"value"`    // количество найденных значений
 }
 
 // ServiseOption сервисные опции

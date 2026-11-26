@@ -109,12 +109,15 @@ func (d *DiContainer) DbConnecter(ctx context.Context) DBConnecter {
 			databasestorageapi.WithUser(d.Configer().GetStorageDB().User),
 			databasestorageapi.WithPasswd(d.Configer().GetStorageDB().Passwd),
 			databasestorageapi.WithStorage(d.Configer().GetStorageDB().Storage),
+			databasestorageapi.WithLableEnv(d.Configer().GetServiceMonitor().Lables.Env),
+			databasestorageapi.WithLableService(d.Configer().GetServiceMonitor().Lables.Service),
+			databasestorageapi.WithLableCluster(d.Configer().GetServiceMonitor().Lables.Cluster),
 			databasestorageapi.WithMaxGetDocumentSize(15))
 		if err != nil {
 			log.Fatal("initialization module 'db' ", err)
 		}
 
-		if err := api.Start(ctx); err != nil {
+		if err := api.Start(ctx, d.prometheusConnecter.GetRegistry()); err != nil {
 			log.Fatal("start module 'db' ", err)
 		}
 

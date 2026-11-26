@@ -303,6 +303,18 @@ func TestConfigFileHandler(t *testing.T) {
 					inputParameters:    TestTypeElements{valueInt: cfg.GetServiceMonitor().Port},
 					expectedParameters: TestTypeElements{valueInt: 6565},
 				},
+				{
+					inputParameters:    TestTypeElements{valueString: cfg.GetServiceMonitor().Lables.Env},
+					expectedParameters: TestTypeElements{valueString: "test"},
+				},
+				{
+					inputParameters:    TestTypeElements{valueString: cfg.GetServiceMonitor().Lables.Service},
+					expectedParameters: TestTypeElements{valueString: "placeholder-docbasedb-bizone"},
+				},
+				{
+					inputParameters:    TestTypeElements{valueString: cfg.GetServiceMonitor().Lables.Cluster},
+					expectedParameters: TestTypeElements{valueString: "es-1"},
+				},
 			}
 		}}
 	testOptions.function()

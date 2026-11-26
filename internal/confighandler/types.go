@@ -91,9 +91,16 @@ type CfgWriteLogDB struct {
 }
 
 type CfgServiceMonitor struct {
-	Host   string `yaml:"host"`
-	Port   int    `validate:"gt=0,lte=65535" yaml:"port"`
-	Enable bool   `yaml:"enabled"`
+	Host   string                  `yaml:"host"`
+	Port   int                     `validate:"gt=0,lte=65535" yaml:"port"`
+	Enable bool                    `yaml:"enabled"`
+	Lables CfgServiceMonitorLables `yaml:"lables"`
+}
+
+type CfgServiceMonitorLables struct {
+	Env     string `yaml:"env"`
+	Service string `yaml:"service"`
+	Cluster string `yaml:"cluster"`
 }
 
 type CfgTemporaryStorage struct {
