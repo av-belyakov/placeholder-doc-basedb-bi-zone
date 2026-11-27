@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
@@ -49,6 +51,14 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 
 	logging := documentsgenerator.NewLogging()
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	apiDBS, err := databasestorageapi.New(
 		logging,
 		databasestorageapi.WithHost(cfg.GetStorageDB().Host),
@@ -62,7 +72,7 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 		log.Fatal("start module 'databasestorageapi':", err)
 	}
 
-	if err = apiDBS.Start(ctx); err != nil {
+	if err = apiDBS.Start(ctx, promReg); err != nil {
 		log.Fatal("start module 'databasestorageapi':", err)
 	}
 
@@ -108,6 +118,12 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 		fmt.Println("Verifed incident from IRP")
 		godump.DumpJSON(verifedData)
 	*/
+
+	// Проверяем результат, используя testutil
+	// testutil.ToFloat64 собирает данные именно из переданного коллектора
+	if val := testutil.ToFloat64(myTestMetric); val != 1 {
+		t.Errorf("expected 1, got %f", val)
+	}
 
 	t.Cleanup(func() {
 		close(chData)

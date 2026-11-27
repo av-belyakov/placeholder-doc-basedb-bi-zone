@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
@@ -51,6 +53,14 @@ func TestIInsertIndexBiZoneAlert(t *testing.T) {
 
 	logging := helpers.NewLogging()
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	go func(ctx context.Context, l interfaces.Logger) {
 		for {
 			select {
@@ -72,6 +82,7 @@ func TestIInsertIndexBiZoneAlert(t *testing.T) {
 		apiDBS, err = helpers.DataBaseConnectionInitialization(
 			ctx,
 			logging,
+			promReg,
 			databasestorageapi.WithHost("192.168.9.208"),
 			databasestorageapi.WithPort(9200),
 			databasestorageapi.WithUser("placeholder-docbase-db"),
@@ -102,10 +113,15 @@ func TestIInsertIndexBiZoneAlert(t *testing.T) {
 		assert.NotEmpty(t, verifedBiZoneAlert)
 	})
 
+	// Проверяем результат, используя testutil
+	// testutil.ToFloat64 собирает данные именно из переданного коллектора
+	if val := testutil.ToFloat64(myTestMetric); val != 1 {
+		t.Errorf("expected 1, got %f", val)
+	}
+
 	t.Run("Тест 4. Вставка нового индекса в БД или замена старого", func(t *testing.T) {
 		apiDBS.TestAddBiZoneAlerts(ctx, verifedBiZoneAlert)
 
 		time.Sleep(time.Second * 3)
-
 	})
 }

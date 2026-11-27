@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
@@ -105,10 +107,19 @@ func TestUpdateIndexCaseGeoIp(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	//подключение к БД
 	apiDBS, err := helpers.DataBaseConnectionInitialization(
 		ctx,
 		logging,
+		promReg,
 		databasestorageapi.WithHost("datahook.cloud.gcm"),
 		databasestorageapi.WithPort(9200),
 		databasestorageapi.WithUser("writer"),
@@ -172,6 +183,12 @@ func TestUpdateIndexCaseGeoIp(t *testing.T) {
 	data, statusCode, err := apiDBS.Update(Index_Test, underlineId, bodyUpdate)
 	assert.NoError(t, err)
 	assert.Equal(t, statusCode, 200)
+
+	// Проверяем результат, используя testutil
+	// testutil.ToFloat64 собирает данные именно из переданного коллектора
+	if val := testutil.ToFloat64(myTestMetric); val != 1 {
+		t.Errorf("expected 1, got %f", val)
+	}
 
 	fmt.Println("DATA:", data)
 

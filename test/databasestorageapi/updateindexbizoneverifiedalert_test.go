@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/goforj/godump"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/assert"
@@ -57,6 +59,14 @@ func TestUpdateIndexBiZoneVerifiedAlert(t *testing.T) {
 
 	logging := helpers.NewLogging()
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	go func(ctx context.Context, l interfaces.Logger) {
 		for {
 			select {
@@ -80,6 +90,7 @@ func TestUpdateIndexBiZoneVerifiedAlert(t *testing.T) {
 		apiDBS, err = helpers.DataBaseConnectionInitialization(
 			t.Context(),
 			logging,
+			promReg,
 			databasestorageapi.WithHost("192.168.9.208"),
 			databasestorageapi.WithPort(9200),
 			databasestorageapi.WithUser("placeholder-docbase-db"),
@@ -172,4 +183,11 @@ func TestUpdateIndexBiZoneVerifiedAlert(t *testing.T) {
 		fmt.Println("\tupdateVerified:")
 		godump.Dump(updateVerified)
 	})
+
+	// Проверяем результат, используя testutil
+	// testutil.ToFloat64 собирает данные именно из переданного коллектора
+	if val := testutil.ToFloat64(myTestMetric); val != 1 {
+		t.Errorf("expected 1, got %f", val)
+	}
+
 }

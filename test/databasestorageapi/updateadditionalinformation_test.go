@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/constants"
@@ -59,6 +61,14 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 
 	logging := helpers.NewLogging()
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	go func(ctx context.Context, l interfaces.Logger) {
 		for {
 			select {
@@ -91,7 +101,7 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 		log.Fatalln(err)
 	}
 
-	if err := apiDBS.Start(ctx); err != nil {
+	if err := apiDBS.Start(ctx, promReg); err != nil {
 		log.Fatalln(err)
 	}
 
@@ -194,36 +204,11 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 			fmt.Printf("%d.\n\t%+v\n", k, v.Source)
 		}
 
-		/*
-			//выполняется обновление информации в БД
-			bodyUpdate := strings.NewReader(fmt.Sprintf("{\"doc\": %s}", string(request)))
+		// Проверяем результат, используя testutil
+		// testutil.ToFloat64 собирает данные именно из переданного коллектора
+		if val := testutil.ToFloat64(myTestMetric); val != 1 {
+			t.Errorf("expected 1, got %f", val)
+		}
 
-			client := apiDBS.GetClientDB()
-			res, err := client.Update(Elasticsearch_Index, Elasticsearch_ID, bodyUpdate)
-			assert.NoError(t, err)
-			assert.Equal(t, res.StatusCode, http.StatusOK)
-			assert.NotNil(t, res)
-			assert.NotNil(t, res.Body)
-
-			resInfo, err := io.ReadAll(res.Body)
-			assert.NoError(t, err)
-
-			fmt.Println("Response:", string(resInfo))
-
-			res.Body.Close()
-		*/
 	})
 }
-
-/*
-	{
-		inn:         "7703602065",
-		host_id:      "1234",
-		geo_code:     "RU",
-		org_name:     "РусАгроКомплекс",
-		sensor_id:    "570009",
-		subject_rf:   "Производство",
-		object_area:  "Агропромышленный комплекс",
-		full_org_name: "АО 'РусАгроКомплекс'",
-	}
-*/

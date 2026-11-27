@@ -82,6 +82,7 @@ func TestGetIndexBiZoneVerifiedAlerts(t *testing.T) {
 		apiDBS, err = helpers.DataBaseConnectionInitialization(
 			ctx,
 			logging,
+			promReg,
 			databasestorageapi.WithHost("192.168.9.208"),
 			databasestorageapi.WithPort(9200),
 			databasestorageapi.WithUser("placeholder-docbase-db"),
@@ -92,7 +93,7 @@ func TestGetIndexBiZoneVerifiedAlerts(t *testing.T) {
 			}),
 		)
 		assert.NoError(t, err)
-		apiDBS.Start(ctx)
+		//apiDBS.Start(ctx, promReg)
 	})
 
 	t.Run("Тест 2. Получить документ", func(t *testing.T) {

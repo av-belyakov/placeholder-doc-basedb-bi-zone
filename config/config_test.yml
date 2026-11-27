@@ -17,10 +17,10 @@ KAFKA:
   host: 192.168.9.73
   port: 32704
   cache_ttl: 3600
-  group_id: placeholder-doc-basedb-bizone.group
+  group_id: placeholder-doc-basedb-bizone.group-2
   client_id: placeholder-doc-basedb-bizone.client
   topics:
-    alerts: alertmgr-alerts
+    #alerts: alertmgr-alerts
     incidents: socd-soar-prod-issue-v1
   sasl_mechanism: ANONYMOUS # PLAIN, SCRAM-SHA-256, SCRAM-SHA-512 или ANONYMOUS если аутентификации не требуется
   ssl_username: siem2
@@ -39,8 +39,8 @@ DATABASESTORAGE:
   user: placeholder-docbasedb-bizone
   namedb:
   storage_name_db:
-    alerts: module_placeholderdb_bizone_alerts.test
-    incidents: module_placeholderdb_bizone_incidents.test
+    alerts: module_placeholderdb_bizone_alerts.dev.test
+    incidents: module_placeholderdb_bizone_incidents.dev.test
 DATABASEWRITELOG:
   host: localhost
   port: 9211

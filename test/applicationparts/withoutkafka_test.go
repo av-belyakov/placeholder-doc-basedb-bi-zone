@@ -28,7 +28,11 @@ import (
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/supporting"
 )
 
-const Count_Incident_Id = 10
+const (
+	Count_Incident_Id = 250
+	//File_Name = "./incidentsid.txt"
+	File_Name = "./inc-1.txt"
+)
 
 func TestAppWithOutKafka(t *testing.T) {
 	if err := godotenv.Load("../../.env"); err != nil {
@@ -72,7 +76,7 @@ func TestAppWithOutKafka(t *testing.T) {
 		databasestorageapi.WithUser(cfg.GetStorageDB().User),
 		databasestorageapi.WithPasswd(cfg.GetStorageDB().Passwd),
 		databasestorageapi.WithStorage(cfg.GetStorageDB().Storage),
-		databasestorageapi.WithMaxGetDocumentSize(15))
+		databasestorageapi.WithMaxGetDocumentSize(35))
 	if err != nil {
 		log.Fatal("initialization module 'db':", err)
 	}
@@ -84,7 +88,8 @@ func TestAppWithOutKafka(t *testing.T) {
 	// инициализация модуля подключения к NATS
 	apiNats, err := natsapi.New(
 		logger,
-		natsapi.WithHost(cfg.GetNATS().Host),
+		//natsapi.WithHost(cfg.GetNATS().Host),
+		natsapi.WithHost("192.168.9.44"),
 		natsapi.WithPort(cfg.GetNATS().Port),
 		natsapi.WithCacheTTL(cfg.GetNATS().CacheTTL),
 		natsapi.WithRequests(cfg.GetNATS().EnrichingQueries),
@@ -174,7 +179,7 @@ func TestAppWithOutKafka(t *testing.T) {
 		numberIncidentsHandled = handlerIncidentId(ctx, ch, logger, apiIrp, apiDBS)
 	}()
 
-	err = getIncidentsId(ctx, "./incidentsid.txt", Count_Incident_Id, ch)
+	err = getIncidentsId(ctx, File_Name, Count_Incident_Id, ch)
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -128,8 +128,7 @@ func (t *esTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 	elapsed := time.Since(start).Seconds()
 	path := normalizePath(req.URL.Path)
-	t.metrics.requests.WithLabelValues(req.Method, path, code).Inc()           // HTTP-запросы по методу, нормализованному пути и коду ответа
-	t.metrics.queryDuration.WithLabelValues(req.Method, path).Observe(elapsed) // длительность запросов
-
+	t.metrics.requests.WithLabelValues(req.Method, path, code).Inc()                 // HTTP-запросы по методу, нормализованному пути и коду ответа
+	t.metrics.queryDuration.WithLabelValues(code, req.Method, path).Observe(elapsed) // длительность запросов
 	return resp, err
 }

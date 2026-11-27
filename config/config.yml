@@ -21,7 +21,7 @@ LOGGING:
     pathDirectory: logs
     maxFileSize: 10000000
   - msgTypeName: info
-    writingDB: true
+    writingDB: false # ВЫКЛЮЧИЛ для загрузки в БД
     writingStdout: true
     writingFile: true
     pathDirectory: logs

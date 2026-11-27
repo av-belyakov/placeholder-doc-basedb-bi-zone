@@ -98,7 +98,7 @@ func TestProducerDBData(t *testing.T) {
 			}),
 		)
 		assert.NoError(t, err)
-		apiDBS.Start(ctx, promReg)
+		//apiDBS.Start(ctx, promReg)
 	})
 
 	t.Run("Тест 2. Получение некоторого количества документов из БД", func(t *testing.T) {

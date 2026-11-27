@@ -161,6 +161,7 @@ func (d *DiContainer) KafkaConnecter(ctx context.Context) KafkaConnecter {
 			kafkaapi.WithHost(d.Configer().GetKafka().Host),
 			kafkaapi.WithPort(d.Configer().GetKafka().Port),
 			kafkaapi.WithCacheTTL(d.Configer().GetKafka().CacheTTL),
+			kafkaapi.WithClientId(d.Configer().GetKafka().ClientId),
 			kafkaapi.WithGroupId(d.Configer().GetKafka().GroupId),
 			kafkaapi.WithSASLMechanism(d.Configer().GetKafka().SASLMechanism),
 			kafkaapi.WithSSLUserName(d.Configer().GetKafka().SSLUsername),
