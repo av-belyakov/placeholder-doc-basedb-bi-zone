@@ -41,9 +41,7 @@ func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundT
 	return esT
 }
 
-func newEsMetrics(reg *prometheus.Registry, constLabels prometheus.Labels) *esMetrics {
-	wrapped := prometheus.WrapRegistererWith(constLabels, reg)
-
+func newEsMetrics(reg prometheus.Registerer) *esMetrics {
 	metrics := esMetrics{
 		// сколько активных запросов идёт в данный момент, может и расти, и падать
 		inFlight: prometheus.NewGauge(
@@ -71,7 +69,7 @@ func newEsMetrics(reg *prometheus.Registry, constLabels prometheus.Labels) *esMe
 				// от ~1ms до единиц секунд
 				Buckets: []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
 			},
-			[]string{"operation", "index", "status"},
+			[]string{"operation", "index", "path"},
 		),
 		backoff: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Name:    "es_backoff_seconds",
@@ -101,7 +99,7 @@ func newEsMetrics(reg *prometheus.Registry, constLabels prometheus.Labels) *esMe
 		//),
 	}
 
-	wrapped.MustRegister(
+	reg.MustRegister(
 		metrics.backoff,
 		metrics.inFlight,
 		metrics.requests,
@@ -188,33 +186,6 @@ func WithStorage(v map[string]string) DatabaseStorageOptions {
 func WithMaxGetDocumentSize(v int) DatabaseStorageOptions {
 	return func(dbs *DatabaseStorage) error {
 		dbs.settings.maxGetDocumentsSize = v
-
-		return nil
-	}
-}
-
-// WithLableEnv для prometheus неизменяемое окружение (prod, stage, dev)
-func WithLableEnv(v string) DatabaseStorageOptions {
-	return func(dbs *DatabaseStorage) error {
-		dbs.lables.env = v
-
-		return nil
-	}
-}
-
-// WithLableService для prometheus неизменяемое имя сервиса
-func WithLableService(v string) DatabaseStorageOptions {
-	return func(dbs *DatabaseStorage) error {
-		dbs.lables.service = v
-
-		return nil
-	}
-}
-
-// WithLableCluster для prometheus неизменяемое имя кластера
-func WithLableCluster(v string) DatabaseStorageOptions {
-	return func(dbs *DatabaseStorage) error {
-		dbs.lables.cluster = v
 
 		return nil
 	}

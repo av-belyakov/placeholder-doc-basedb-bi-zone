@@ -4,6 +4,7 @@ import "github.com/prometheus/client_golang/prometheus"
 
 type PrometheusApi struct {
 	registry *prometheus.Registry
+	//registerer prometheus.Registerer
 	settings ApiSettings
 }
 
@@ -14,6 +15,3 @@ type ApiSettings struct {
 	port              int
 	connectionTimeout int
 }
-
-// options функциональные опции
-type options func(*PrometheusApi) error

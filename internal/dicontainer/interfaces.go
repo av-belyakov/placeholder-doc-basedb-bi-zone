@@ -63,5 +63,5 @@ type IRPConnecter interface {
 }
 
 type PrometheusConnecter interface {
-	GetRegistry() *prometheus.Registry
+	GetRegistry() prometheus.Registerer
 }

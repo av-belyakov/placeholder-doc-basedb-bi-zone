@@ -18,7 +18,7 @@ import (
 )
 
 // Start инициализирует новый модуль взаимодействия с API Database
-func (dbs *DatabaseStorage) Start(ctx context.Context, reg *prometheus.Registry) error {
+func (dbs *DatabaseStorage) Start(ctx context.Context, reg prometheus.Registerer) error {
 	baseTransport := &http.Transport{
 		MaxIdleConns:          10,              //число открытых TCP-соединений, которые в данный момент не используются
 		IdleConnTimeout:       1 * time.Second, //время, через которое закрываются такие неактивные соединения
@@ -35,13 +35,13 @@ func (dbs *DatabaseStorage) Start(ctx context.Context, reg *prometheus.Registry)
 	// или несколько клиентов ES в одном бинарнике)
 	// без них два клиента будут создавать метрики с одинаковыми именами, при этом второй клиент будет падать с ошибкой -
 	// - 'duplicate metrics collector registration'
-	constLabels := prometheus.Labels{
+	/*constLabels := prometheus.Labels{
 		"service": dbs.lables.service, // имя сервиса
 		"env":     dbs.lables.env,     // окружение (prod, dev, test)
 		"cluster": dbs.lables.cluster, // имя кластера ES, можно видеть нагрузку на каждый отдельно
-	}
+	}*/
 
-	metrics := newEsMetrics(reg, constLabels)
+	metrics := newEsMetrics(reg)
 
 	es, err := elasticsearch.New(
 		elasticsearch.WithAddresses(fmt.Sprintf("http://%s:%d", dbs.settings.host, dbs.settings.port)),
@@ -127,7 +127,7 @@ func (t *esTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	t.metrics.inFlight.Dec()
 
 	elapsed := time.Since(start).Seconds()
-	path := normalizePath(req.URL.Path)
+	path := supportingfunctions.NormalizePath(req.URL.Path)
 	t.metrics.requests.WithLabelValues(req.Method, path, code).Inc()                 // HTTP-запросы по методу, нормализованному пути и коду ответа
 	t.metrics.queryDuration.WithLabelValues(code, req.Method, path).Observe(elapsed) // длительность запросов
 	return resp, err

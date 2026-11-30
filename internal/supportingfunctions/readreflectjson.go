@@ -13,6 +13,7 @@ import (
 
 // ElementsFromJson элементы полученные при обработки JSON объекта
 type ElementsFromJson struct {
+	mutex              sync.Mutex
 	elements           []map[string]Element
 	elementTmp         map[string]Element
 	listAcceptedFields []string
@@ -56,9 +57,11 @@ func (ej *ElementsFromJson) GetElementTmp() map[string]Element {
 
 func (ej *ElementsFromJson) GetElements() []map[string]Element {
 	if !ej.isCompleted {
+		ej.mutex.Lock()
 		ej.elements = append(ej.elements, ej.elementTmp)
 		ej.listAcceptedFields = []string(nil)
 		ej.isCompleted = true
+		ej.mutex.Unlock()
 	}
 
 	return ej.elements
@@ -66,6 +69,9 @@ func (ej *ElementsFromJson) GetElements() []map[string]Element {
 
 // HandlerValue функция обработчик значений
 func (ej *ElementsFromJson) HandlerValue(fieldBranch string, valueType string, value any) {
+	ej.mutex.Lock()
+	defer ej.mutex.Unlock()
+
 	//если поле повторяется то считается что это уже новый объект
 	if ej.isExistFieldBranch((fieldBranch)) {
 		ej.elements = append(ej.elements, ej.elementTmp)
@@ -90,12 +96,7 @@ func (ej *ElementsFromJson) isExistFieldBranch(v string) bool {
 // GetElementsFromJson читает JSON объект методом рефлексии, возвращает результат, содержащий перечень путей
 // до элемента и значение элемента с указанием его имени и типа
 func GetElementsFromJson(ctx context.Context, data []byte) ([]map[string]Element, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
 	chRes := make(chan chResult)
-	defer close(chRes)
-
 	newElements := NewElementsFromJson()
 
 	//обработчик входящих данных
@@ -114,6 +115,9 @@ func GetElementsFromJson(ctx context.Context, data []byte) ([]map[string]Element
 			}
 		}
 	}(ctx, newElements, chRes)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	listMap := map[string]any{}
 	if err := json.Unmarshal(data, &listMap); err == nil {
@@ -151,6 +155,7 @@ func GetElementsFromJson(ctx context.Context, data []byte) ([]map[string]Element
 // до элемента и значение элемента с указанием его имени и типа
 func GetElementsFromJSON(ctx context.Context, data []byte) (map[string]Element, error) {
 	ctxCancel, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	chRes := make(chan chResult)
 	defer close(chRes)

@@ -3,6 +3,8 @@ package irpapi
 import (
 	"encoding/json"
 	"net/http"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 type IrpApi struct {
@@ -52,4 +54,15 @@ type Query struct {
 	IDOrName  string   `json:"idOrName,omitempty"`
 	From      int64    `json:"from"`
 	To        int      `json:"to,omitempty"`
+}
+
+type esTransport struct {
+	metrics esMetrics
+	base    http.RoundTripper
+}
+
+type esMetrics struct {
+	requestsTotal    *prometheus.CounterVec
+	requestDuration  *prometheus.HistogramVec
+	requestsInFlight *prometheus.GaugeVec
 }

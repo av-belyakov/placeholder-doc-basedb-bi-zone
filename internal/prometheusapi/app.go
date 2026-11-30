@@ -9,7 +9,7 @@ import (
 )
 
 // New настраивает модуль взаимодействия с API Prometheus
-func New() (*PrometheusApi, error) {
+func New(constLabels prometheus.Labels) (*PrometheusApi, error) {
 	api := &PrometheusApi{
 		settings: ApiSettings{
 			connectionTimeout: 10,
@@ -17,6 +17,8 @@ func New() (*PrometheusApi, error) {
 	}
 
 	api.registry = prometheus.NewRegistry()
+
+	api.registry = prometheus.WrapRegistererWith(constLabels, reg)
 
 	// регистрируем стандартные гошные метрики
 	if err := api.registry.Register(

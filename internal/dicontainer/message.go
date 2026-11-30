@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/av-belyakov/simplelogger/v2"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/confighandler"
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/databasestorageapi"
@@ -109,9 +110,6 @@ func (d *DiContainer) DbConnecter(ctx context.Context) DBConnecter {
 			databasestorageapi.WithUser(d.Configer().GetStorageDB().User),
 			databasestorageapi.WithPasswd(d.Configer().GetStorageDB().Passwd),
 			databasestorageapi.WithStorage(d.Configer().GetStorageDB().Storage),
-			databasestorageapi.WithLableEnv(d.Configer().GetServiceMonitor().Lables.Env),
-			databasestorageapi.WithLableService(d.Configer().GetServiceMonitor().Lables.Service),
-			databasestorageapi.WithLableCluster(d.Configer().GetServiceMonitor().Lables.Cluster),
 			databasestorageapi.WithMaxGetDocumentSize(15))
 		if err != nil {
 			log.Fatal("initialization module 'db' ", err)
@@ -191,6 +189,7 @@ func (d *DiContainer) KafkaConnecter(ctx context.Context) KafkaConnecter {
 func (d *DiContainer) IRPConnecter() IRPConnecter {
 	if d.irpConnecter == nil {
 		api, err := irpapi.New(
+			d.prometheusConnecter.GetRegistry(),
 			irpapi.WithAPIKey(d.Configer().GetIRP().ApiToken),
 			irpapi.WithHost(d.Configer().GetIRP().Host),
 			irpapi.WithPort(d.Configer().GetIRP().Port),
@@ -209,7 +208,18 @@ func (d *DiContainer) IRPConnecter() IRPConnecter {
 // PrometheusConnecter инициализация модуля взаимодействия с Prometheus
 func (d *DiContainer) PrometheusConnecter() PrometheusConnecter {
 	if d.prometheusConnecter == nil {
-		api, err := prometheusapi.New()
+		// константные (неизменяемые) метки Prometheus, которые «приклеиваются» ко всем метрикам, созданным через обёрнутый регистратор
+		// разделияют метрики разных сервисов/окружений, даже если они живут в одном процессе (например, sidecar, мультитенантный сервис
+		// или несколько клиентов ES в одном бинарнике)
+		// без них два клиента будут создавать метрики с одинаковыми именами, при этом второй клиент будет падать с ошибкой -
+		// - 'duplicate metrics collector registration'
+		labels := prometheus.Labels{
+			"cluster": d.Configer().GetServiceMonitor().Lables.Cluster, // имя кластера ES, можно видеть нагрузку на каждый отдельно
+			"service": d.Configer().GetServiceMonitor().Lables.Service, // имя сервиса
+			"env":     d.Configer().GetServiceMonitor().Lables.Env,     // окружение (prod, dev, test)
+		}
+
+		api, err := prometheusapi.New(labels)
 		if err != nil {
 			log.Fatal("initialization module 'prometheusapi' ", err)
 		}

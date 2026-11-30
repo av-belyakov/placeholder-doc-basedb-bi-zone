@@ -15,7 +15,6 @@ type DatabaseStorage struct {
 	logger   interfaces.Logger
 	client   *elasticsearch.Client
 	settings settings
-	lables   lables                  // константные (неизменяемые) метки для Prometheus (подробнее в methods.go)
 	chInput  chan SettingsChanInput  //канал для передачи данных в модуль
 	chOutput chan SettingsChanOutput //канал для приёма данных из модуля
 }
@@ -28,12 +27,6 @@ type settings struct {
 	host                string            //ip адрес или доменное имя
 	port                int               //сетевой порт
 	maxGetDocumentsSize int               //максимальное количество запрашиваемых документов
-}
-
-type lables struct {
-	env     string // окружение (prod, stage, dev)
-	cluster string // имя кластера ES, можно видеть нагрузку на каждый отдельно
-	service string // имя сервиса
 }
 
 // SettingsChanInput параметры канала для передачи данных в модуль

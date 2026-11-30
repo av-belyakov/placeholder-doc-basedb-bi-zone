@@ -291,12 +291,6 @@ func (dbs *DatabaseStorage) GetUnderlineId(ctx context.Context, indexName, speci
 	ctx, cancel := context.WithTimeout(ctx, time.Second*15)
 	defer cancel()
 
-	/*
-		поправил запрос для поиска информации об инциденте, теперь надо тестировать дальше
-
-		кроме того таже ошибка есть и в другом модуле, добавления кейсов в эластик, нужно тоже поправить
-	*/
-
 	//выполняем поиск _id индекса
 	query := strings.NewReader(fmt.Sprintf(
 		`{
@@ -322,22 +316,13 @@ func (dbs *DatabaseStorage) GetUnderlineId(ctx context.Context, indexName, speci
 		return "", err
 	}
 
-	//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, bodyRes '%+v'******\n", string(bodyRes))
-
 	result, err := supportingfunctions.GetElementsFromJSON(ctx, bodyRes)
 	if err != nil {
 		return "", err
 	}
 
-	//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, result '%+v'******\n", result)
-
 	for k, v := range result {
-		//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, key:'%s' value:'%+v'\n", k, v)
-
 		if k == "hits.hits._id" {
-			fmt.Printf("********** method DatabaseStorage.GetUnderlineId, key:'%s' value:'%+v'\n", k, v)
-			fmt.Printf("********** method DatabaseStorage.GetUnderlineId, fmt.Sprint(v.Value):'%s'\n", fmt.Sprint(v.Value))
-
 			return fmt.Sprint(v.Value), nil
 		}
 	}
@@ -377,22 +362,14 @@ func (dbs *DatabaseStorage) GetUnderlineIds(ctx context.Context, indexName, spec
 		return ids, err
 	}
 
-	//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, bodyRes '%+v'******\n", string(bodyRes))
-
 	result, err := supportingfunctions.GetElementsFromJson(ctx, bodyRes)
 	if err != nil {
 		return ids, err
 	}
 
-	//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, result '%+v'******\n", result)
-
 	for _, v := range result {
-		//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, key:'%s' value:'%+v'\n", k, v)
 		for name, element := range v {
 			if name == "hits.hits._id" {
-				//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, key:'%s' value:'%+v'\n", k, v)
-				//fmt.Printf("********** method DatabaseStorage.GetUnderlineId, fmt.Sprint(v.Value):'%s'\n", fmt.Sprint(v.Value))
-
 				ids = append(ids, fmt.Sprint(element.Value))
 			}
 		}

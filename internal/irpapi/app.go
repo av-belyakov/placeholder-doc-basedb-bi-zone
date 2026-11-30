@@ -3,12 +3,27 @@ package irpapi
 
 import (
 	"errors"
+	"net"
 	"net/http"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
 // New настраивает модуль взаимодействия с API IRP
-func New(opts ...options) (*IrpApi, error) {
+func New(reg prometheus.Registerer, opts ...options) (*IrpApi, error) {
+	baseTransport := &http.Transport{
+		MaxIdleConns:          10,              //число открытых TCP-соединений, которые в данный момент не используются
+		IdleConnTimeout:       1 * time.Second, //время, через которое закрываются такие неактивные соединения
+		MaxIdleConnsPerHost:   10,              //число неактивных TCP-соединений, которые допускается устанавливать на один хост
+		ResponseHeaderTimeout: 2 * time.Second, //время в течении которого сервер ожидает получение ответа после записи заголовка запроса
+		DialContext: (&net.Dialer{
+			Timeout: 3 * time.Second,
+			//KeepAlive: 1 * time.Second,
+		}).DialContext,
+	}
+
 	api := &IrpApi{
 		settings: ApiSettings{
 			connectionTimeout: 10,
@@ -22,10 +37,59 @@ func New(opts ...options) (*IrpApi, error) {
 	}
 
 	api.client = &http.Client{
-		Timeout: time.Duration(api.settings.connectionTimeout) * time.Second,
+		Timeout:   time.Duration(api.settings.connectionTimeout) * time.Second,
+		Transport: newEsTransportWrapper(baseTransport, newEsMetrics(reg)),
 	}
 
 	return api, nil
+}
+
+func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundTripper {
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+
+	esT := &esTransport{
+		base:    rt,
+		metrics: *metrics,
+	}
+
+	return esT
+}
+
+func newEsMetrics(reg prometheus.Registerer) *esMetrics {
+	metrics := esMetrics{
+		requestsTotal: promauto.NewCounterVec(
+			prometheus.CounterOpts{
+				Name: "http_client_requests_total",
+				Help: "Общее количество исходящих HTTP-запросов",
+			},
+			[]string{"host", "method", "code"},
+		),
+		requestDuration: promauto.NewHistogramVec(
+			prometheus.HistogramOpts{
+				Name:    "http_client_request_duration_seconds",
+				Help:    "Продолжительность исходящих HTTP-запросов",
+				Buckets: prometheus.DefBuckets, // 0.005 ... 10
+			},
+			[]string{"host", "method"},
+		),
+		requestsInFlight: promauto.NewGaugeVec(
+			prometheus.GaugeOpts{
+				Name: "http_client_requests_in_flight",
+				Help: "Количество исходящих HTTP-запросов, выполняемых в данный момент",
+			},
+			[]string{"host"},
+		),
+	}
+
+	reg.MustRegister(
+		metrics.requestsTotal,
+		metrics.requestDuration,
+		metrics.requestsInFlight,
+	)
+
+	return &metrics
 }
 
 // WithAPIKey идентификатор-ключ для API

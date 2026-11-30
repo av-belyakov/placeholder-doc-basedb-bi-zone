@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/supportingfunctions"
 	"github.com/elastic/elastic-transport-go/v8/elastictransport"
 )
 
@@ -37,7 +38,7 @@ func backoffInterceptor(metrics *esMetrics) elastictransport.InterceptorFunc {
 
 			// если это не первая попытка — фиксируем backoff
 			if backoffThisAttempt > 0 {
-				path := normalizePath(req.URL.Path)
+				path := supportingfunctions.NormalizePath(req.URL.Path)
 				metrics.backoff.WithLabelValues(req.Method, path).Observe(backoffThisAttempt.Seconds())
 			}
 
