@@ -12,7 +12,7 @@ import (
 const backoffKeyType = "esclient_backoff" // ключ для context.Value
 var zeroTime time.Time
 
-func backoffInterceptor(metrics *esMetrics) elastictransport.InterceptorFunc {
+func backoffInterceptor(metrics *metrics) elastictransport.InterceptorFunc {
 	return func(next elastictransport.RoundTripFunc) elastictransport.RoundTripFunc {
 		return func(req *http.Request) (*http.Response, error) {
 			now := time.Now()

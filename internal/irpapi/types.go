@@ -56,12 +56,12 @@ type Query struct {
 	To        int      `json:"to,omitempty"`
 }
 
-type esTransport struct {
-	metrics esMetrics
+type transport struct {
+	metrics metrics
 	base    http.RoundTripper
 }
 
-type esMetrics struct {
+type metrics struct {
 	requestsTotal    *prometheus.CounterVec
 	requestDuration  *prometheus.HistogramVec
 	requestsInFlight *prometheus.GaugeVec

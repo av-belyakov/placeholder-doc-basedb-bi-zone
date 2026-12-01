@@ -28,12 +28,12 @@ func New(logger interfaces.Logger, opts ...DatabaseStorageOptions) (*DatabaseSto
 	return dbs, nil
 }
 
-func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundTripper {
+func newEsTransportWrapper(rt http.RoundTripper, metrics *metrics) http.RoundTripper {
 	if rt == nil {
 		rt = http.DefaultTransport
 	}
 
-	esT := &esTransport{
+	esT := &transport{
 		base:    rt,
 		metrics: *metrics,
 	}
@@ -41,8 +41,8 @@ func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundT
 	return esT
 }
 
-func newEsMetrics(reg prometheus.Registerer) *esMetrics {
-	metrics := esMetrics{
+func newEsMetrics(reg prometheus.Registerer) *metrics {
+	metrics := metrics{
 		// сколько активных запросов идёт в данный момент, может и расти, и падать
 		inFlight: prometheus.NewGauge(
 			prometheus.GaugeOpts{

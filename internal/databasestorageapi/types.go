@@ -46,12 +46,12 @@ type SettingsChanOutput struct {
 
 type DatabaseStorageOptions func(*DatabaseStorage) error
 
-type esTransport struct {
-	metrics esMetrics
+type transport struct {
+	metrics metrics
 	base    http.RoundTripper
 }
 
-type esMetrics struct {
+type metrics struct {
 	inFlight         prometheus.Gauge
 	backoff          *prometheus.HistogramVec
 	requests         *prometheus.CounterVec
