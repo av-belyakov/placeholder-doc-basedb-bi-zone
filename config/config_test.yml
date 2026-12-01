@@ -17,7 +17,7 @@ KAFKA:
   host: 192.168.9.73
   port: 32704
   cache_ttl: 3600
-  group_id: placeholder-doc-basedb-bizone.group-02
+  group_id: placeholder-doc-basedb-bizone.group-04
   client_id: placeholder-doc-basedb-bizone.client
   topics:
     #    alerts: alertmgr-alerts

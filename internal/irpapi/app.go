@@ -58,15 +58,19 @@ func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundT
 }
 
 func newEsMetrics(reg prometheus.Registerer) *esMetrics {
+	// регистрировать метрики можно как через promauto.With(reg)
+	// так и через reg.MustRegister(metrics.requestsTotal,metrics.requestDuration,metrics.requestsInFlight)
+
+	mFactory := promauto.With(reg)
 	metrics := esMetrics{
-		requestsTotal: promauto.NewCounterVec(
+		requestsTotal: mFactory.NewCounterVec(
 			prometheus.CounterOpts{
 				Name: "http_client_requests_total",
 				Help: "Общее количество исходящих HTTP-запросов",
 			},
 			[]string{"host", "method", "code"},
 		),
-		requestDuration: promauto.NewHistogramVec(
+		requestDuration: mFactory.NewHistogramVec(
 			prometheus.HistogramOpts{
 				Name:    "http_client_request_duration_seconds",
 				Help:    "Продолжительность исходящих HTTP-запросов",
@@ -74,7 +78,7 @@ func newEsMetrics(reg prometheus.Registerer) *esMetrics {
 			},
 			[]string{"host", "method"},
 		),
-		requestsInFlight: promauto.NewGaugeVec(
+		requestsInFlight: mFactory.NewGaugeVec(
 			prometheus.GaugeOpts{
 				Name: "http_client_requests_in_flight",
 				Help: "Количество исходящих HTTP-запросов, выполняемых в данный момент",
@@ -82,12 +86,6 @@ func newEsMetrics(reg prometheus.Registerer) *esMetrics {
 			[]string{"host"},
 		),
 	}
-
-	reg.MustRegister(
-		metrics.requestsTotal,
-		metrics.requestDuration,
-		metrics.requestsInFlight,
-	)
 
 	return &metrics
 }
