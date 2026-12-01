@@ -1,0 +1,599 @@
+{
+    "title": "Kafka Consumer Metrics",
+    "uid": "kafka-consumer-metrics",
+    "tags": [
+        "kafka",
+        "consumer",
+        "reader"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "30s",
+    "time": {
+        "from": "now-6h",
+        "to": "now"
+    },
+    "templating": {
+        "list": [
+            {
+                "name": "datasource",
+                "type": "datasource",
+                "query": "prometheus",
+                "label": "Data Source",
+                "refresh": 1,
+                "current": {
+                    "text": "Prometheus",
+                    "value": "Prometheus"
+                }
+            },
+            {
+                "name": "topic",
+                "type": "query",
+                "label": "Topic",
+                "datasource": {
+                    "type": "prometheus",
+                    "uid": "${datasource}"
+                },
+                "query": "label_values(reader_lag, topic)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": {
+                    "text": "All",
+                    "value": "$__all"
+                }
+            },
+            {
+                "name": "partition",
+                "type": "query",
+                "label": "Partition",
+                "datasource": {
+                    "type": "prometheus",
+                    "uid": "${datasource}"
+                },
+                "query": "label_values(consumer_messages_total{topic=~\"$topic\"}, partition)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": {
+                    "text": "All",
+                    "value": "$__all"
+                }
+            }
+        ]
+    },
+    "panels": [
+        {
+            "id": 1,
+            "type": "row",
+            "title": "Потребление — скорости",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "id": 2,
+            "type": "timeseries",
+            "title": "Запросы на выборку / сек",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 1
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(reader_fetches_total[$__rate_interval]))",
+                    "legendFormat": "fetches/s"
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "type": "timeseries",
+            "title": "Прочитанные сообщения / сек (reader)",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 1
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(reader_messages_total[$__rate_interval]))",
+                    "legendFormat": "reader msg/s"
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "type": "timeseries",
+            "title": "Прочитанные байт / сек",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 1
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "Bps",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(reader_bytes_total[$__rate_interval]))",
+                    "legendFormat": "reader B/s"
+                }
+            ]
+        },
+        {
+            "id": 5,
+            "type": "row",
+            "title": "Ошибки и состояние reader'а",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 9
+            }
+        },
+        {
+            "id": 6,
+            "type": "timeseries",
+            "title": "Ошибки чтения и тайм-ауты / сек",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 10
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(reader_errors_total[$__rate_interval]))",
+                    "legendFormat": "reader errors/s"
+                },
+                {
+                    "refId": "B",
+                    "expr": "sum(rate(reader_timeouts_total[$__rate_interval]))",
+                    "legendFormat": "timeouts/s"
+                }
+            ]
+        },
+        {
+            "id": 7,
+            "type": "timeseries",
+            "title": "Перебалансировки / сек",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 10
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(reader_rebalances_total[$__rate_interval]))",
+                    "legendFormat": "rebalances/s"
+                }
+            ]
+        },
+        {
+            "id": 8,
+            "type": "timeseries",
+            "title": "Reader lag по топикам",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 10
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (topic) (reader_lag{topic=~\"$topic\"})",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        },
+        {
+            "id": 9,
+            "type": "row",
+            "title": "Тайминги reader'а",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 18
+            }
+        },
+        {
+            "id": 10,
+            "type": "timeseries",
+            "title": "Среднее время подключения (dial) по топикам",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 19
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (topic) (reader_dial_seconds_avg{topic=~\"$topic\"})",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        },
+        {
+            "id": 11,
+            "type": "timeseries",
+            "title": "Среднее время считывания (read) по топикам",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 19
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (topic) (reader_read_seconds_avg{topic=~\"$topic\"})",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        },
+        {
+            "id": 12,
+            "type": "row",
+            "title": "Обработка сообщений потребителем",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 27
+            }
+        },
+        {
+            "id": 13,
+            "type": "timeseries",
+            "title": "Обработанные сообщения / сек по топикам и партициям",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 28
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (topic, partition) (rate(consumer_messages_total{topic=~\"$topic\", partition=~\"$partition\"}[$__rate_interval]))",
+                    "legendFormat": "{{topic}}[{{partition}}]"
+                }
+            ]
+        },
+        {
+            "id": 14,
+            "type": "timeseries",
+            "title": "Полученные байт / сек по топикам",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 28
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "Bps",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (topic) (rate(consumer_bytes_total{topic=~\"$topic\"}[$__rate_interval]))",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        },
+        {
+            "id": 15,
+            "type": "timeseries",
+            "title": "Ошибки обработки / сек",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 28
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(consumer_errors_total[$__rate_interval]))",
+                    "legendFormat": "consumer errors/s"
+                }
+            ]
+        },
+        {
+            "id": 16,
+            "type": "timeseries",
+            "title": "Время обработки: p50 / p90 / p99",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 36
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    }
+                },
+                "overrides": []
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "histogram_quantile(0.5, sum(rate(consumer_processing_seconds_bucket[$__rate_interval])) by (le))",
+                    "legendFormat": "p50"
+                },
+                {
+                    "refId": "B",
+                    "expr": "histogram_quantile(0.9, sum(rate(consumer_processing_seconds_bucket[$__rate_interval])) by (le))",
+                    "legendFormat": "p90"
+                },
+                {
+                    "refId": "C",
+                    "expr": "histogram_quantile(0.99, sum(rate(consumer_processing_seconds_bucket[$__rate_interval])) by (le))",
+                    "legendFormat": "p99"
+                }
+            ]
+        },
+        {
+            "id": 17,
+            "type": "heatmap",
+            "title": "Распределение времени обработки сообщения",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 36
+            },
+            "options": {
+                "calculate": false,
+                "cellGap": 1,
+                "color": {
+                    "mode": "scheme",
+                    "scheme": "Oranges"
+                },
+                "yAxis": {
+                    "unit": "s"
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (le) (rate(consumer_processing_seconds_bucket[$__rate_interval]))",
+                    "format": "heatmap",
+                    "legendFormat": "{{le}}"
+                }
+            ]
+        },
+        {
+            "id": 18,
+            "type": "stat",
+            "title": "Текущий offset (по топикам)",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 44
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "value_and_name"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "reader_offset{topic=~\"$topic\"}",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        },
+        {
+            "id": 19,
+            "type": "stat",
+            "title": "Текущий lag (по топикам)",
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 44
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "value_and_name"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "reader_lag{topic=~\"$topic\"}",
+                    "legendFormat": "{{topic}}"
+                }
+            ]
+        }
+    ]
+}

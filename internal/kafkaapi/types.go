@@ -11,11 +11,10 @@ import (
 
 // kafkaApiModule настройки для API Kafka
 type kafkaApiModule struct {
-	topics        map[string]string
-	settings      kafkaApiSettings
-	consumerStats consumerStats
-	//metrics      metrics
+	topics       map[string]string
+	settings     kafkaApiSettings
 	logger       interfaces.Logger
+	metrics      metrics
 	consumer     *kafka.Reader
 	stopOnce     sync.Once
 	wg           sync.WaitGroup
@@ -60,38 +59,35 @@ type SettingsChanInput struct {
 }
 
 type metrics struct {
-	consumerLag            *prometheus.GaugeVec
-	consumedBytes          *prometheus.CounterVec //+
-	messagesConsumed       *prometheus.CounterVec //+
-	partitionHighWatermark *prometheus.GaugeVec
-	consumeErrors          prometheus.Counter   //+
-	processingDuration     prometheus.Histogram //+
-}
+	// потребление: счётчики из Reader.Stats()
+	fetches    prometheus.Counter //+
+	messages   prometheus.Counter //+
+	bytes      prometheus.Counter //+
+	errors     prometheus.Counter //+
+	timeouts   prometheus.Counter //+
+	rebalances prometheus.Counter //+
 
-type consumerStats struct {
-	// Счётчики — дельты с прошлого вызова Stats()
-	Dials      int64 // установленные соединения
-	Fetches    int64 // запросы fetch к брокеру
-	Messages   int64 // прочитанные сообщения
-	Bytes      int64 // прочитанные байты
-	Rebalances int64 // ребалансы группы
-	Timeouts   int64
-	Errors     int64
+	// потребление: тайминги из Reader.Stats()
+	dialTimeAvg *prometheus.GaugeVec //+
+	readTimeAvg *prometheus.GaugeVec //+
 
-	// Тайминги — у каждого есть Avg, Max, P50..P99
-	//DialTime DurationStats // kafka.reader.dial.seconds
-	//ReadTime DurationStats // kafka.reader.read.seconds
-	//WaitTime DurationStats // kafka.reader.wait.seconds
+	// потребление: состояние reader'а
+	readerOffset *prometheus.GaugeVec //+
+	readerLag    *prometheus.GaugeVec //+
 
-	// Сводные по батчам: средний размер батча (шт) и байты
-	//FetchSize  SummaryStats
-	//FetchBytes SummaryStats
+	// лаг по партициям (из kafka.Client.ReadLag)
+	partitionHighWatermark *prometheus.GaugeVec //  ?
+	partitionCommitted     *prometheus.GaugeVec //  ?
+	consumerLag            *prometheus.GaugeVec //  ?
 
-	// Gauge — текущие значения
-	Offset int64 // текущий оффсет; при GroupID — закоммиченный оффсет группы
-	Lag    int64 // лаг; обновляется в фоне с интервалом ReadLagInterval
+	// обработка сообщений
+	messagesConsumed   *prometheus.CounterVec //+
+	consumedBytes      *prometheus.CounterVec //+
+	consumeErrors      prometheus.Counter     //+
+	processingDuration prometheus.Histogram   //+
 
-	// Теги (лейблы)
-	Topic     string
-	Partition string // строка; при GroupID будет "-1"
+	// продюсер
+	messagesProduced *prometheus.CounterVec //  ?
+	produceDuration  prometheus.Histogram   //  ?
+	produceErrors    prometheus.Counter     //  ?
 }

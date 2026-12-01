@@ -9,10 +9,10 @@ import (
 )
 
 // New настраивает модуль взаимодействия с API Kafka
-func New(reg prometheus.Registerer, logger interfaces.Logger, opts ...KafkaApiOptions) (*kafkaApiModule, error) {
+func New(logger interfaces.Logger, opts ...KafkaApiOptions) (*kafkaApiModule, error) {
 	api := &kafkaApiModule{
-		metrics: *newMetrics(reg),
-		logger:  logger,
+
+		logger: logger,
 		settings: kafkaApiSettings{
 			cachettl: 15,
 		},
@@ -29,51 +29,99 @@ func New(reg prometheus.Registerer, logger interfaces.Logger, opts ...KafkaApiOp
 	return api, nil
 }
 
-//func newReadWrapper(r *kafka.Reader, reg prometheus.Registerer) *readWrapper {
-//	return &readWrapper{
-//		reader:  r,
-//		metrics: *newMetrics(reg),
-//	}
-//}
-
 func newMetrics(reg prometheus.Registerer) *metrics {
+	mFactory := promauto.With(reg)
 	metrics := metrics{
-		// главный индикатор: растёт → консюмер не успевает
-		consumerLag: promauto.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "consumer_lag",
-			Help: "Задержки при приёме (last offset - committed offset)",
-		}, []string{"topic", "partition", "group"}),
-		messagesConsumed: promauto.NewCounterVec(prometheus.CounterOpts{
-			Name: "consumer_messages_total",
-			Help: "Общее количество полученных сообщений",
-		}, []string{"topic", "partition"}),
-		consumedBytes: promauto.NewCounterVec(prometheus.CounterOpts{
-			Name: "consumer_bytes_total",
-			Help: "Всего байт полученно",
-		}, []string{"topic"}),
-		consumeErrors: promauto.NewCounter(prometheus.CounterOpts{
-			Name: "consumer_errors_total",
-			Help: "Количество ошибок полученных при приёме",
+		// ---------- потребление: счётчики из Reader.Stats() ----------
+		fetches: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_fetches_total",
+			Help: "Количество запросов на выборку, выполненных потребителем",
 		}),
-		processingDuration: promauto.NewHistogram(prometheus.HistogramOpts{
+		messages: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_messages_total",
+			Help: "Количество прочитанных сообщений",
+		}),
+		bytes: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_bytes_total",
+			Help: "Количество прочитанных байт",
+		}),
+		errors: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_errors_total",
+			Help: "Количество ошибок, с которыми столкнулся потребитель",
+		}),
+		timeouts: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_timeouts_total",
+			Help: "Количество тайм-аутов чтения",
+		}),
+		rebalances: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "reader_rebalances_total",
+			Help: "Количество перебалансировок по группам потребителей",
+		}),
+		// ---------- потребление: тайминги из Reader.Stats() ----------
+		dialTimeAvg: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "reader_dial_seconds_avg",
+			Help: "Среднее ежедневное время",
+		}, []string{"topic"}),
+		readTimeAvg: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "reader_read_seconds_avg",
+			Help: "Среднее время считывания",
+		}, []string{"topic"}),
+		// ---------- потребление: состояние reader'а ----------
+		readerOffset: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "reader_offset",
+			Help: "Текущее смещение считывателя",
+		}, []string{"topic"}),
+		readerLag: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "reader_lag",
+			Help: "Задержка чтения (обновляется в фоновом режиме в зависимости от интервала задержки чтения)",
+		}, []string{"topic"}),
+		// ---------- обработка сообщений ----------
+		messagesConsumed: mFactory.NewCounterVec(prometheus.CounterOpts{
+			Name: "consumer_messages_total",
+			Help: "Общее количество использованных сообщений",
+		}, []string{"topic", "partition"}),
+		consumedBytes: mFactory.NewCounterVec(prometheus.CounterOpts{
+			Name: "consumer_bytes_total",
+			Help: "Общее количество полученных байт",
+		}, []string{"topic"}),
+
+		consumeErrors: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "consumer_errors_total",
+			Help: "Количество ошибок потребителя/обработки",
+		}),
+		processingDuration: mFactory.NewHistogram(prometheus.HistogramOpts{
 			Name:    "consumer_processing_seconds",
 			Help:    "Время обработки сообщения",
 			Buckets: prometheus.ExponentialBuckets(0.001, 2, 10),
 		}),
-		partitionHighWatermark: promauto.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "consumer_partition_highwatermark",
-			Help: "Последнее смещение доступное у брокера сообщений",
+		// ???????? ---------- лаг по партициям (из kafka.Client.ReadLag) ---------- ????????
+		/*partitionHighWatermark: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "partition_highwatermark",
+			Help: "Last offset available on the broker",
 		}, []string{"topic", "partition"}),
+		partitionCommitted: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "partition_committed_offset",
+			Help: "Last committed offset of the consumer group",
+		}, []string{"topic", "partition", "group"}),
+		consumerLag: mFactory.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "consumer_lag",
+			Help: "Consumer lag per partition",
+		}, []string{"topic", "partition", "group"}),
+		// ???????? ---------- продюсер ---------- ????????
+		messagesProduced: mFactory.NewCounterVec(prometheus.CounterOpts{
+			Name: "producer_messages_total",
+			Help: "Total messages produced",
+		}, []string{"topic"}),
+		produceDuration: mFactory.NewHistogram(prometheus.HistogramOpts{
+			Name:    "producer_write_seconds",
+			Help:    "Time to send a batch/message",
+			Buckets: prometheus.ExponentialBuckets(0.001, 2, 10),
+		}),
+		produceErrors: mFactory.NewCounter(prometheus.CounterOpts{
+			Name: "producer_errors_total",
+			Help: "Producer write errors",
+		}),*/
 	}
-
-	reg.MustRegister(
-		metrics.messagesConsumed,
-		metrics.consumedBytes,
-		metrics.consumeErrors,
-		metrics.processingDuration,
-		metrics.consumerLag,
-		metrics.partitionHighWatermark,
-	)
 
 	return &metrics
 }
