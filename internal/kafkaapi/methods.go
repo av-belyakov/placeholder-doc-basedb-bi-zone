@@ -9,6 +9,7 @@ import (
 	"log"
 	"maps"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,9 +33,6 @@ func (api *kafkaApiModule) StartConsumer(ctx context.Context) error {
 	for topic := range mapTopics {
 		topics = append(topics, topic)
 	}
-
-	fmt.Println("kafkaApiModule.StartConsumer api.settings.clientId:", api.settings.clientId)
-	fmt.Println("kafkaApiModule.StartConsumer api.settings.groupId:", api.settings.groupId)
 
 	dialer := &kafka.Dialer{
 		//ClientID: fmt.Sprintf("test-group-%s", uuid.New().String()), // изменение ClientID на произвольный к сожалению не стимулирует kafka отправлять сообщения повторно
@@ -70,9 +68,8 @@ func (api *kafkaApiModule) StartConsumer(ctx context.Context) error {
 
 	kafkaReaderCfg := kafka.ReaderConfig{
 		Brokers: []string{fmt.Sprintf("%s:%d", api.settings.host, api.settings.port)},
-		GroupID: api.settings.groupId,
 		// параметр 'StartOffset' не работает, для тестов лучше менять GroupId на произвольный
-		//GroupID:     fmt.Sprintf("placeholder-test-group-%s", uuid.New().String()),
+		GroupID:     api.settings.groupId,
 		GroupTopics: topics,
 		Dialer:      dialer,
 		// ниже параметр только для тестов, он сообщает Kafka что потребитель готов принимать
@@ -188,4 +185,63 @@ func (api *kafkaApiModule) createTLSConfig() (*tls.Config, error) {
 	}
 
 	return cfg, nil
+}
+
+func (api *kafkaApiModule) updateStats() {
+	s := api.consumer.Stats()
+
+	// счётчики — дельты, поэтому Add
+	api.consumerStats.KafkaFetches.Add(float64(s.Fetches))
+	metrics.KafkaMessages.Add(float64(s.Messages))
+	metrics.KafkaBytes.Add(float64(s.Bytes))
+	metrics.KafkaErrors.Add(float64(s.Errors))
+	metrics.KafkaTimeouts.Add(float64(s.Timeouts))
+	metrics.KafkaRebalances.Add(float64(s.Rebalances))
+
+	// тайминги — как gauge по агрегатам
+	metrics.KafkaDialTimeAvg.WithLabelValues(s.Topic).Set(s.DialTime.Avg.Seconds())
+	metrics.KafkaReadTimeAvg.WithLabelValues(s.Topic).Set(s.ReadTime.Avg.Seconds())
+	metrics.KafkaReadTimeP99.WithLabelValues(s.Topic).Set(s.ReadTime.P99.Seconds())
+
+	// состояние reader'а
+	metrics.KafkaReaderOffset.WithLabelValues(s.Topic).Set(float64(s.Offset))
+	metrics.KafkaReaderLag.WithLabelValues(s.Topic).Set(float64(s.Lag))
+}
+
+func (api *kafkaApiModule) updateLag(ctx context.Context) {
+	res, err := client.ReadLag(ctx, &kafka.ReadLagRequest{
+		Topic:   c.topic,
+		GroupID: c.group, // лаг будет считан от закоммиченных оффсетов группы
+	})
+	if err != nil {
+		log.Printf("read lag: %v", err)
+		return
+	}
+
+	for _, l := range res.Lags {
+		p := strconv.Itoa(l.Partition)
+		metrics.PartitionHighWatermark.WithLabelValues(l.Topic, p).Set(float64(l.End))
+		metrics.PartitionCommitted.WithLabelValues(l.Topic, p).Set(float64(l.Commit))
+		metrics.ConsumerLag.WithLabelValues(l.Topic, p, c.group).Set(float64(l.Lag))
+	}
+}
+
+// updateLag запрашивает high watermark у брокера и считает lag
+func (api *kafkaApiModule) updateLag(ctx context.Context) {
+	rs := api.consumer.Stats()
+
+	for pid, p := range readerStats.Partitions {
+		topic := p.Topic
+		partitionStr := strconv.Itoa(pid)
+
+		// HighWatermark — последняя доступная позиция на брокере
+		api.metrics.partitionHighWatermark.
+			WithLabelValues(topic, partitionStr).
+			Set(float64(p.HighWatermark))
+
+		// Committed — последний закоммиченный оффсет
+		api.metrics.consumerLag.
+			WithLabelValues(topic, partitionStr, api.settings.groupId).
+			Set(float64(p.Lag)) // можно брать напрямую из p.Lag
+	}
 }

@@ -4,12 +4,15 @@ import (
 	"errors"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/interfaces"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
 // New настраивает модуль взаимодействия с API Kafka
-func New(logger interfaces.Logger, opts ...KafkaApiOptions) (*kafkaApiModule, error) {
+func New(reg prometheus.Registerer, logger interfaces.Logger, opts ...KafkaApiOptions) (*kafkaApiModule, error) {
 	api := &kafkaApiModule{
-		logger: logger,
+		metrics: *newMetrics(reg),
+		logger:  logger,
 		settings: kafkaApiSettings{
 			cachettl: 15,
 		},
@@ -24,6 +27,55 @@ func New(logger interfaces.Logger, opts ...KafkaApiOptions) (*kafkaApiModule, er
 	}
 
 	return api, nil
+}
+
+//func newReadWrapper(r *kafka.Reader, reg prometheus.Registerer) *readWrapper {
+//	return &readWrapper{
+//		reader:  r,
+//		metrics: *newMetrics(reg),
+//	}
+//}
+
+func newMetrics(reg prometheus.Registerer) *metrics {
+	metrics := metrics{
+		// главный индикатор: растёт → консюмер не успевает
+		consumerLag: promauto.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "consumer_lag",
+			Help: "Задержки при приёме (last offset - committed offset)",
+		}, []string{"topic", "partition", "group"}),
+		messagesConsumed: promauto.NewCounterVec(prometheus.CounterOpts{
+			Name: "consumer_messages_total",
+			Help: "Общее количество полученных сообщений",
+		}, []string{"topic", "partition"}),
+		consumedBytes: promauto.NewCounterVec(prometheus.CounterOpts{
+			Name: "consumer_bytes_total",
+			Help: "Всего байт полученно",
+		}, []string{"topic"}),
+		consumeErrors: promauto.NewCounter(prometheus.CounterOpts{
+			Name: "consumer_errors_total",
+			Help: "Количество ошибок полученных при приёме",
+		}),
+		processingDuration: promauto.NewHistogram(prometheus.HistogramOpts{
+			Name:    "consumer_processing_seconds",
+			Help:    "Время обработки сообщения",
+			Buckets: prometheus.ExponentialBuckets(0.001, 2, 10),
+		}),
+		partitionHighWatermark: promauto.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "consumer_partition_highwatermark",
+			Help: "Последнее смещение доступное у брокера сообщений",
+		}, []string{"topic", "partition"}),
+	}
+
+	reg.MustRegister(
+		metrics.messagesConsumed,
+		metrics.consumedBytes,
+		metrics.consumeErrors,
+		metrics.processingDuration,
+		metrics.consumerLag,
+		metrics.partitionHighWatermark,
+	)
+
+	return &metrics
 }
 
 // WithHost имя или ip адрес хоста API
