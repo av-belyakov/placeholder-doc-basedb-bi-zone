@@ -1,0 +1,919 @@
+{
+    "title": "HTTP Client",
+    "uid": "http-client",
+    "schemaVersion": 39,
+    "editable": true,
+    "refresh": "30s",
+    "time": {
+        "from": "now-1h",
+        "to": "now"
+    },
+    "templating": {
+        "list": [
+            {
+                "name": "datasource",
+                "label": "Data source",
+                "type": "datasource",
+                "query": "prometheus",
+                "refresh": 1,
+                "current": {},
+                "options": []
+            },
+            {
+                "name": "host",
+                "label": "Host",
+                "type": "query",
+                "datasource": {
+                    "type": "datasource",
+                    "uid": "${datasource}"
+                },
+                "query": "label_values(http_client_requests_total, host)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": {
+                    "selected": true,
+                    "text": "All",
+                    "value": "$__all"
+                },
+                "options": []
+            },
+            {
+                "name": "method",
+                "label": "Method",
+                "type": "query",
+                "datasource": {
+                    "type": "datasource",
+                    "uid": "${datasource}"
+                },
+                "query": "label_values(http_client_requests_total, method)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": {
+                    "selected": true,
+                    "text": "All",
+                    "value": "$__all"
+                },
+                "options": []
+            }
+        ]
+    },
+    "panels": [
+        {
+            "id": 1,
+            "type": "row",
+            "title": "Обзор",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 0
+            },
+            "collapsed": false,
+            "panels": []
+        },
+        {
+            "id": 2,
+            "type": "stat",
+            "title": "Активных запросов (in-flight)",
+            "description": "Суммарное значение http_client_requests_in_flight по всем хостам",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 6,
+                "w": 6,
+                "x": 0,
+                "y": 1
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(http_client_requests_in_flight{host=~\"$host\"})"
+                }
+            ],
+            "options": {
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "auto",
+                "orientation": "auto"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "orange",
+                                "value": 50
+                            },
+                            {
+                                "color": "red",
+                                "value": 200
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 3,
+            "type": "timeseries",
+            "title": "In-flight по хостам",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 6,
+                "w": 12,
+                "x": 6,
+                "y": 1
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (host) (http_client_requests_in_flight{host=~\"$host\"})",
+                    "legendFormat": "{{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "showPoints": "never"
+                    },
+                    "unit": "short"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 4,
+            "type": "stat",
+            "title": "QPS (все запросы)",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 6,
+                "w": 6,
+                "x": 18,
+                "y": 1
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(http_client_requests_total{host=~\"$host\"}[5m]))"
+                }
+            ],
+            "options": {
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "auto",
+                "orientation": "auto"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "reqps",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "blue",
+                                "value": null
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 5,
+            "type": "row",
+            "title": "Запросы и ошибки",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 7
+            },
+            "collapsed": false,
+            "panels": []
+        },
+        {
+            "id": 6,
+            "type": "timeseries",
+            "title": "Запросов/сек по хостам",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 7,
+                "w": 12,
+                "x": 0,
+                "y": 8
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (host) (rate(http_client_requests_total{host=~\"$host\", method=~\"$method\"}[5m]))",
+                    "legendFormat": "{{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "showPoints": "never"
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 7,
+            "type": "timeseries",
+            "title": "Ошибки 4xx и 5xx, запросов/сек",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 7,
+                "w": 12,
+                "x": 12,
+                "y": 8
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (host, code) (rate(http_client_requests_total{host=~\"$host\", code=~\"4..\"}[5m]))",
+                    "legendFormat": "{{host}} {{code}}"
+                },
+                {
+                    "refId": "B",
+                    "expr": "sum by (host, code) (rate(http_client_requests_total{host=~\"$host\", code=~\"5..\"}[5m]))",
+                    "legendFormat": "{{host}} {{code}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "sum"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 20,
+                        "showPoints": "never"
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 8,
+            "type": "stat",
+            "title": "Доля 5xx",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 3,
+                "w": 6,
+                "x": 0,
+                "y": 15
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(http_client_requests_total{host=~\"$host\", code=~\"5..\"}[5m])) / clamp_min(sum(rate(http_client_requests_total{host=~\"$host\"}[5m])), 0.000001)"
+                }
+            ],
+            "options": {
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "auto",
+                "orientation": "auto"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percentunit",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "orange",
+                                "value": 0.01
+                            },
+                            {
+                                "color": "red",
+                                "value": 0.05
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 9,
+            "type": "stat",
+            "title": "Доля 4xx",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 3,
+                "w": 6,
+                "x": 6,
+                "y": 15
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(http_client_requests_total{host=~\"$host\", code=~\"4..\"}[5m])) / clamp_min(sum(rate(http_client_requests_total{host=~\"$host\"}[5m])), 0.000001)"
+                }
+            ],
+            "options": {
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "auto",
+                "orientation": "auto"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percentunit",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "orange",
+                                "value": 0.05
+                            },
+                            {
+                                "color": "red",
+                                "value": 0.2
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 10,
+            "type": "timeseries",
+            "title": "Запросов/сек по методам",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 3,
+                "w": 6,
+                "x": 12,
+                "y": 15
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (method) (rate(http_client_requests_total{host=~\"$host\", method=~\"$method\"}[5m]))",
+                    "legendFormat": "{{method}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "showPoints": "never"
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 11,
+            "type": "timeseries",
+            "title": "Все коды ответов, запросов/сек",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 3,
+                "w": 6,
+                "x": 18,
+                "y": 15
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (code) (rate(http_client_requests_total{host=~\"$host\"}[5m]))",
+                    "legendFormat": "{{code}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 0,
+                        "showPoints": "never"
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 12,
+            "type": "row",
+            "title": "Латентность",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 18
+            },
+            "collapsed": false,
+            "panels": []
+        },
+        {
+            "id": 13,
+            "type": "timeseries",
+            "title": "Латентность всех запросов: p50 / p95 / p99",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 19
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "histogram_quantile(0.50, sum by (le) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\"}[5m])))",
+                    "legendFormat": "p50"
+                },
+                {
+                    "refId": "B",
+                    "expr": "histogram_quantile(0.95, sum by (le) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\"}[5m])))",
+                    "legendFormat": "p95"
+                },
+                {
+                    "refId": "C",
+                    "expr": "histogram_quantile(0.99, sum by (le) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\"}[5m])))",
+                    "legendFormat": "p99"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 2,
+                        "fillOpacity": 0,
+                        "showPoints": "never"
+                    },
+                    "unit": "s",
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "red",
+                                "value": 1
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 14,
+            "type": "timeseries",
+            "title": "p95 по хостам",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 19
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "histogram_quantile(0.95, sum by (le, host) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\"}[5m])))",
+                    "legendFormat": "{{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 0,
+                        "showPoints": "never"
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 15,
+            "type": "timeseries",
+            "title": "p95 по хосту и методу",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 27
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "histogram_quantile(0.95, sum by (le, host, method) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\", method=~\"$method\"}[5m])))",
+                    "legendFormat": "{{method}} {{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 0,
+                        "showPoints": "never"
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 16,
+            "type": "timeseries",
+            "title": "Средняя латентность по хостам",
+            "description": "Сумма duration / количество запросов — усреднённая оценка, полезна рядом с перцентилями",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 27
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (host) (rate(http_client_request_duration_seconds_sum{host=~\"$host\"}[5m])) / clamp_min(sum by (host) (rate(http_client_request_duration_seconds_count{host=~\"$host\"}[5m])), 0.000001)",
+                    "legendFormat": "{{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "showPoints": "never"
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 17,
+            "type": "row",
+            "title": "Slow requests",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 35
+            },
+            "collapsed": false,
+            "panels": []
+        },
+        {
+            "id": 18,
+            "type": "stat",
+            "title": "Доля запросов дольше 1 с",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 12,
+                "x": 0,
+                "y": 36
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(rate(http_client_request_duration_seconds_bucket{host=~\"$host\", le=\"1\"}[5m])) / clamp_min(sum(rate(http_client_request_duration_seconds_count{host=~\"$host\"}[5m])), 0.000001)"
+                }
+            ],
+            "options": {
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "auto",
+                "orientation": "auto"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percentunit",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "orange",
+                                "value": 0.05
+                            },
+                            {
+                                "color": "red",
+                                "value": 0.2
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            }
+        },
+        {
+            "id": 19,
+            "type": "timeseries",
+            "title": "Запросов дольше 1 с, в секунду (по хостам)",
+            "datasource": {
+                "type": "datasource",
+                "uid": "${datasource}"
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 12,
+                "x": 12,
+                "y": 36
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (host) (rate(http_client_request_duration_seconds_count{host=~\"$host\"}[5m])) - sum by (host) (rate(http_client_request_duration_seconds_bucket{host=~\"$host\", le=\"1\"}[5m]))",
+                    "legendFormat": "{{host}}"
+                }
+            ],
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true,
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ]
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 20,
+                        "showPoints": "never"
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            }
+        }
+    ]
+}

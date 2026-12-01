@@ -67,32 +67,6 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		}
 	}
 
-	/*
-		defer func(document *datamodels.VerifiedBiZoneIRPAlert, getChan func() chan SettingsChanOutput, logger interfaces.Logger) {
-			id := fmt.Sprintf("%s:%s", currentIndex, newDocument.GetSpecialUUID())
-
-			//обогащение кейса дополнительной информацией о локальном место положении ip адресов
-			listIp := documentgenerator.GetListIPAddr(document.GetAdditionalInformation().GetIpAddressesInformation())
-			ok, err := sendGeoIpRequest(id, listIp, getChan)
-			if err != nil {
-				logger.Send("error", supportingfunctions.CustomError(err).Error())
-			}
-			if ok {
-				logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', we are sending a request to search for information on the following list of ip addresses: %#v", listIp))
-			}
-
-			//обогащение кейса дополнительной информацией по расположению сенсоров
-			listSensor := documentgenerator.GetListSensorId(newDocument.GetAdditionalInformation().GetSensorsInformation())
-			ok, err = sendSensorInformationRequest(id, listSensor, getChan)
-			if err != nil {
-				logger.Send("error", supportingfunctions.CustomError(err).Error())
-			}
-			if ok {
-				logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', we are sending a request to search for information on the following list of sensors: %#v", listSensor))
-			}
-		}(newDocument, dbs.GetChannelFromModule, dbs.logger)
-	*/
-
 	// создаём уникальный идентификатор дополнительной информации для поиска инцидентов по нему в БД
 	// однако, вновь созданный идентификатор можно использовать только в том случае если инцидента
 	// ещё нет в БД, если инциденто уже загружен в БД нужно брать уже сущетсвующий id

@@ -46,7 +46,16 @@ func TestAppWithOutKafka(t *testing.T) {
 		log.Fatalln(err)
 	}
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	apiIrp, err := irpapi.New(
+		promReg,
 		irpapi.WithAPIKey(cfg.GetIRP().ApiToken),
 		irpapi.WithHost(cfg.GetIRP().Host),
 		irpapi.WithPort(cfg.GetIRP().Port),
@@ -58,14 +67,6 @@ func TestAppWithOutKafka(t *testing.T) {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logger := supporting.NewLogging()
-
-	// метрики prometheus для теста что бы удовлетворить зависимость
-	promReg := prometheus.NewRegistry()
-	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
-		Name: "my_test_total",
-		Help: "Test counter",
-	})
-	promReg.MustRegister(myTestMetric)
 
 	// инициализация модуля подключения к БД
 	apiDBS, err := databasestorageapi.New(

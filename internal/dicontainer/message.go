@@ -115,7 +115,7 @@ func (d *DiContainer) DbConnecter(ctx context.Context) DBConnecter {
 			log.Fatal("initialization module 'db' ", err)
 		}
 
-		if err := api.Start(ctx, d.prometheusConnecter.GetRegistry()); err != nil {
+		if err := api.Start(ctx, d.prometheusConnecter.GetRegisterer()); err != nil {
 			log.Fatal("start module 'db' ", err)
 		}
 
@@ -189,7 +189,7 @@ func (d *DiContainer) KafkaConnecter(ctx context.Context) KafkaConnecter {
 func (d *DiContainer) IRPConnecter() IRPConnecter {
 	if d.irpConnecter == nil {
 		api, err := irpapi.New(
-			d.prometheusConnecter.GetRegistry(),
+			d.prometheusConnecter.GetRegisterer(),
 			irpapi.WithAPIKey(d.Configer().GetIRP().ApiToken),
 			irpapi.WithHost(d.Configer().GetIRP().Host),
 			irpapi.WithPort(d.Configer().GetIRP().Port),

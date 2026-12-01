@@ -30,19 +30,7 @@ func (dbs *DatabaseStorage) Start(ctx context.Context, reg prometheus.Registerer
 		}).DialContext,
 	}
 
-	// константные (неизменяемые) метки Prometheus, которые «приклеиваются» ко всем метрикам, созданным через обёрнутый регистратор
-	// разделияют метрики разных сервисов/окружений, даже если они живут в одном процессе (например, sidecar, мультитенантный сервис
-	// или несколько клиентов ES в одном бинарнике)
-	// без них два клиента будут создавать метрики с одинаковыми именами, при этом второй клиент будет падать с ошибкой -
-	// - 'duplicate metrics collector registration'
-	/*constLabels := prometheus.Labels{
-		"service": dbs.lables.service, // имя сервиса
-		"env":     dbs.lables.env,     // окружение (prod, dev, test)
-		"cluster": dbs.lables.cluster, // имя кластера ES, можно видеть нагрузку на каждый отдельно
-	}*/
-
 	metrics := newEsMetrics(reg)
-
 	es, err := elasticsearch.New(
 		elasticsearch.WithAddresses(fmt.Sprintf("http://%s:%d", dbs.settings.host, dbs.settings.port)),
 		elasticsearch.WithBasicAuth(dbs.settings.user, dbs.settings.passwd),

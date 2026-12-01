@@ -3,9 +3,9 @@ package prometheusapi
 import "github.com/prometheus/client_golang/prometheus"
 
 type PrometheusApi struct {
-	registry *prometheus.Registry
-	//registerer prometheus.Registerer
-	settings ApiSettings
+	registerer prometheus.Registerer
+	settings   ApiSettings
+	registry   *prometheus.Registry
 }
 
 // settings настройки модуля

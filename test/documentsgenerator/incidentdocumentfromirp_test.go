@@ -10,6 +10,7 @@ import (
 
 	"github.com/goforj/godump"
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
@@ -61,7 +62,16 @@ func TestGetIncidentDocumentFromIRP(t *testing.T) {
 	apiToken := os.Getenv("GO_PHDOCBASEDBBZ_IRPAPITOKEN")
 	fmt.Println("Api Token:", apiToken)
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	api, err := irpapi.New(
+		promReg,
 		irpapi.WithAPIKey(apiToken),
 		irpapi.WithHost(cfg.IRP.Host),
 		irpapi.WithPort(cfg.IRP.Port),

@@ -126,8 +126,6 @@ func (dbs *DatabaseStorage) addIRPIncident(ctx context.Context, a any) error {
 		return err
 	}
 
-	fmt.Printf("---- ищем инцидент с идентификатором '%s'\n", newDocument.Key)
-
 	response := ResponseVerifiedIRPIncidents{}
 	if err = json.Unmarshal(res, &response); err != nil {
 		err := supportingfunctions.CustomError(err)
@@ -135,8 +133,6 @@ func (dbs *DatabaseStorage) addIRPIncident(ctx context.Context, a any) error {
 
 		return err
 	}
-
-	fmt.Printf("---- в результате поиска инцидента '%s' совпадений найдено %d\n", newDocument.Key, response.Options.Total.Value)
 
 	// вставка выполняется только когда не найден искомый инцидент
 	if response.Options.Total.Value == 0 {

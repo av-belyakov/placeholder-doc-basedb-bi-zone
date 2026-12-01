@@ -17,20 +17,23 @@ func New(constLabels prometheus.Labels) (*PrometheusApi, error) {
 	}
 
 	api.registry = prometheus.NewRegistry()
-
-	api.registry = prometheus.WrapRegistererWith(constLabels, reg)
+	api.registerer = prometheus.WrapRegistererWith(constLabels, api.registry)
 
 	// регистрируем стандартные гошные метрики
 	if err := api.registry.Register(
 		collectors.NewGoCollector(
 			collectors.WithGoCollectorRuntimeMetrics(
-				collectors.GoRuntimeMetricsRule{Matcher: regexp.MustCompile("/sched/latencies:seconds")},
+				collectors.GoRuntimeMetricsRule{
+					Matcher: regexp.MustCompile("/sched/latencies:seconds"),
+				},
 			),
 		),
 	); err != nil {
 		return api, err
 	}
-	if err := api.registry.Register(collectors.NewProcessCollector(collectors.ProcessCollectorOpts{})); err != nil {
+	if err := api.registry.Register(
+		collectors.NewProcessCollector(
+			collectors.ProcessCollectorOpts{})); err != nil {
 		return api, err
 	}
 

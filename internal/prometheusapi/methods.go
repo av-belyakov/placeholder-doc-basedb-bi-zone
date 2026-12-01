@@ -4,7 +4,7 @@ import "github.com/prometheus/client_golang/prometheus"
 
 // GetRegisterer
 func (p *PrometheusApi) GetRegisterer() prometheus.Registerer {
-	return p.registry
+	return p.registerer
 }
 
 // GetRegistry
