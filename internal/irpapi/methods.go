@@ -8,7 +8,7 @@ import (
 )
 
 // RoundTrip реализует интерфейс http.RoundTripper
-func (t *esTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	host := req.URL.Host
 	labels := prometheus.Labels{"host": host, "method": req.Method}
 

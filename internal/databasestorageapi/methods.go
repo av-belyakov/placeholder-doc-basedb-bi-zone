@@ -101,7 +101,7 @@ func (dbs *DatabaseStorage) Update(index, underlineId string, bodyUpdate *string
 func (dbs *DatabaseStorage) ConnectionClose() {}
 
 // RoundTrip реализует интерфейс http.RoundTripper
-func (t *esTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	var (
 		code  string    = "error" // сетевая ошибка: таймаут, refused connection, TLS и т.д.
 		start time.Time = time.Now()

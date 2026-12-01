@@ -44,25 +44,22 @@ func New(reg prometheus.Registerer, opts ...options) (*IrpApi, error) {
 	return api, nil
 }
 
-func newEsTransportWrapper(rt http.RoundTripper, metrics *esMetrics) http.RoundTripper {
+func newEsTransportWrapper(rt http.RoundTripper, metrics *metrics) http.RoundTripper {
 	if rt == nil {
 		rt = http.DefaultTransport
 	}
 
-	esT := &esTransport{
+	tt := &transport{
 		base:    rt,
 		metrics: *metrics,
 	}
 
-	return esT
+	return tt
 }
 
-func newEsMetrics(reg prometheus.Registerer) *esMetrics {
-	// регистрировать метрики можно как через promauto.With(reg)
-	// так и через reg.MustRegister(metrics.requestsTotal,metrics.requestDuration,metrics.requestsInFlight)
-
+func newEsMetrics(reg prometheus.Registerer) *metrics {
 	mFactory := promauto.With(reg)
-	metrics := esMetrics{
+	metrics := metrics{
 		requestsTotal: mFactory.NewCounterVec(
 			prometheus.CounterOpts{
 				Name: "http_client_requests_total",

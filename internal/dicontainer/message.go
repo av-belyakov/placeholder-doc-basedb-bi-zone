@@ -175,7 +175,7 @@ func (d *DiContainer) KafkaConnecter(ctx context.Context) KafkaConnecter {
 			log.Fatal("initialization module 'kafkaapi' ", err)
 		}
 
-		if err = api.StartConsumer(ctx); err != nil {
+		if err = api.StartConsumer(ctx, d.prometheusConnecter.GetRegisterer()); err != nil {
 			log.Fatal("start module 'kafkaapi' ", err)
 		}
 
