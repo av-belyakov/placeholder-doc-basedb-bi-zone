@@ -35,10 +35,11 @@
                     "type": "prometheus",
                     "uid": "${datasource}"
                 },
-                "query": "label_values(reader_lag, topic)",
+                "query": "label_values(consumer_messages_total, topic)",
                 "refresh": 2,
                 "includeAll": true,
                 "multi": true,
+                "allValue": ".*",
                 "current": {
                     "text": "All",
                     "value": "$__all"
@@ -56,6 +57,7 @@
                 "refresh": 2,
                 "includeAll": true,
                 "multi": true,
+                "allValue": ".*",
                 "current": {
                     "text": "All",
                     "value": "$__all"

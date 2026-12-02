@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/decoderjsondocuments"
@@ -51,6 +52,14 @@ func TestAlertDocument(t *testing.T) {
 
 	os.Setenv("GO_PHDOCBASEDBBZ_MAIN", "development")
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	t.Run("Тест 1. Инициализация файла для записи сгенерированных, на основании входящих данных, документов", func(t *testing.T) {
 		f, err = os.OpenFile(
 			fmt.Sprintf("generate_documents_%s.log", time.Now().Format(time.RFC3339)),
@@ -76,7 +85,7 @@ func TestAlertDocument(t *testing.T) {
 		assert.NoError(t, err)
 
 		//запуск модуля
-		err = kafkaApiModule.StartConsumer(ctx)
+		err = kafkaApiModule.StartConsumer(ctx, promReg)
 		assert.NoError(t, err)
 
 		//обработка входящих сообщений
