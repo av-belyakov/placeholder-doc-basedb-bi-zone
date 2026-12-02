@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/constants"
@@ -84,6 +85,14 @@ func TestKafkaApi(t *testing.T) {
 		log.Fatal(err)
 	}
 
+	// метрики prometheus для теста что бы удовлетворить зависимость
+	promReg := prometheus.NewRegistry()
+	myTestMetric := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "my_test_total",
+		Help: "Test counter",
+	})
+	promReg.MustRegister(myTestMetric)
+
 	//инициализация модуля
 	kafkaApiModule, err := kafkaapi.New(
 		logging,
@@ -104,7 +113,7 @@ func TestKafkaApi(t *testing.T) {
 	}
 
 	//запуск модуля
-	if err := kafkaApiModule.StartConsumer(ctx); err != nil {
+	if err := kafkaApiModule.StartConsumer(ctx, promReg); err != nil {
 		log.Fatal(err)
 	}
 
