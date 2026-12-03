@@ -84,7 +84,7 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 				switch msg.SubjectType {
 				case "alerts":
 					go func() {
-						id, verifedBiZoneAlert, listRawFields, err := documentgenerator.BiZoneAlertsGenerator(decoder.Start(msg.Data))
+						id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(decoder.Start(msg.Data))
 						if err != nil {
 							logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("generating a document of type irp bizone alert - %w", err)).Error())
 						}

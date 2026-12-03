@@ -2,6 +2,7 @@ package documentgenerator
 
 import (
 	"fmt"
+	"uuid"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/cmd/handlers"
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/interfaces"
@@ -9,12 +10,12 @@ import (
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/supportingfunctions"
 )
 
-// BiZoneAlertsGenerator генерирует верифицированный объект типа 'alerts'.
+// GeneratingVerifiedDocumentFromAlerts генерирует верифицированный объект типа 'alerts'.
 // Вернет первым элементом основной уникальный идентификатор события (UUID).
 // Вторым, проверенный объект типа 'alerts'.
 // Третьим список полей которые не были обработаны.
 // Четвёртым ошибку.
-func BiZoneAlertsGenerator(chInput <-chan interfaces.CustomJsonDecoder) (string, *datamodels.VerifiedBiZoneIRPAlert, map[string]string, error) {
+func GeneratingVerifiedDocumentFromAlerts(chInput <-chan interfaces.CustomJsonDecoder) (string, *datamodels.VerifiedBiZoneIRPAlert, map[string]string, error) {
 	// список не обработанных полей
 	var (
 		listRawFields map[string]string = make(map[string]string)
@@ -154,11 +155,11 @@ func BiZoneAlertsGenerator(chInput <-chan interfaces.CustomJsonDecoder) (string,
 	// так как в alert и case uuid хранятся в разных местах и под разными названиями необходимо унифицировать
 	// место хранения идентификатора для разных объектов, это позволит унифицировать обработчик отвечающий
 	// за наполнение полей с доп. информацией по ip адресам и сенсорам
-	additionalInformation.SetSpecialUUID(verifiedMainObject.GetUUID())
+	additionalInformation.SetSpecialUUID(uuid.New().String())
 
 	if errTmp := verifiedMainObject.SetAdditionalInformation(additionalInformation); errTmp != nil {
 		err = supportingfunctions.CustomError(errTmp)
 	}
 
-	return verifiedMainObject.GetUUID(), verifiedMainObject, listRawFields, err
+	return verifiedMainObject.GetSpecialUUID(), verifiedMainObject, listRawFields, err
 }

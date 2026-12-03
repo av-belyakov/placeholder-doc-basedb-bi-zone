@@ -49,7 +49,7 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 	//получаем существующие индексы
 	existingIndexes, err := dbs.GetExistingIndexes(ctx, indexName)
 	if err != nil {
-		err = supportingfunctions.CustomError(err)
+		err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 		dbs.logger.Send("error", err.Error())
 
 		return err
@@ -67,10 +67,11 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		}
 	}
 
+	// !!!!!!!
 	// создаём уникальный идентификатор дополнительной информации для поиска инцидентов по нему в БД
 	// однако, вновь созданный идентификатор можно использовать только в том случае если инцидента
 	// ещё нет в БД, если инциденто уже загружен в БД нужно брать уже сущетсвующий id
-	idAddInfo := fmt.Sprintf("%s:%s", currentIndex, newDocument.GetSpecialUUID())
+	//idAddInfo := fmt.Sprintf("%s:%s", currentIndex, newDocument.GetSpecialUUID())
 
 	// если похожих индексов нет
 	if len(indexesOnlyCurrentYear) == 0 {
@@ -78,7 +79,7 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		//вставка документа
 		statusCode, err := dbs.InsertDocument(ctx, currentIndex, binaryDocument)
 		if err != nil {
-			err := supportingfunctions.CustomError(err)
+			err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 			dbs.logger.Send("error", err.Error())
 
 			return err
@@ -89,14 +90,18 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		//содержат значение по умолчанию в 1000 полей
 		err = dbs.SetMaxTotalFieldsLimit(ctx, existingIndexes)
 		if err != nil {
-			err = supportingfunctions.CustomError(err)
+			err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 			dbs.logger.Send("error", err.Error())
 		}
 
-		dbs.logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', insert new document to alerts id:'%d', uuid:'%s', status code:'%d'", newDocument.GetID(), newDocument.GetUUID(), statusCode))
+		dbs.logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', insert new document to alerts external_id:'%s', special_uuid:'%s', status code:'%d'", newDocument.GetExternalID(), newDocument.GetSpecialUUID(), statusCode))
 
+		//
+		// наверное дополнительный запрос пока лучше отключить что бы не сильно не нагружать
+		// базу данных и модуль обогащения дополнительной информацией
+		//
 		// запрос на обогащение документа дополнительной информацией
-		go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
+		//go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
 
 		return err
 	}
@@ -112,14 +117,14 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		`{
 		    "query": {
 			  "term": {
-			    "uuid.keyword": "%s"
+			    "external_id.keyword": "%s"
 			  }
 		    }
 		}`,
-		newDocument.GetUUID()))
+		newDocument.GetExternalID()))
 	res, err := dbs.GetDocument(ctx, indexesOnlyCurrentYear, query, 0)
 	if err != nil {
-		err = supportingfunctions.CustomError(err)
+		err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 		dbs.logger.Send("error", err.Error())
 
 		return err
@@ -127,7 +132,7 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 
 	response := ResponseVerifiedBiZoneAlerts{}
 	if err = json.Unmarshal(res, &response); err != nil {
-		err = supportingfunctions.CustomError(err)
+		err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 		dbs.logger.Send("error", err.Error())
 
 		return err
@@ -139,16 +144,20 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		//вставка документа
 		statusCode, err := dbs.InsertDocument(ctx, currentIndex, binaryDocument)
 		if err != nil {
-			err = supportingfunctions.CustomError(err)
+			err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 			dbs.logger.Send("error", err.Error())
 
 			return err
 		}
 
-		dbs.logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', insert new document to alerts id:'%d', uuid:'%s', status code:'%d'", newDocument.GetID(), newDocument.GetUUID(), statusCode))
+		dbs.logger.Send("info", fmt.Sprintf("database storage - note for type 'alert', insert new document to alerts external_id:'%s', special_uuid:'%s', status code:'%d'", newDocument.GetExternalID(), newDocument.GetSpecialUUID(), statusCode))
 
+		//
+		// наверное дополнительный запрос пока лучше отключить что бы не сильно не нагружать
+		// базу данных и модуль обогащения дополнительной информацией
+		//
 		// запрос на обогащение документа дополнительной информацией
-		go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
+		//go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
 
 		//*******************************************
 		//*** здесь установка тегов, под вопросом ***
@@ -179,7 +188,7 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 	//готовим обновлённый объект к загрузке в базу данных
 	nvbyte, err := json.Marshal(updateVerified)
 	if err != nil {
-		err = supportingfunctions.CustomError(err)
+		err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 		dbs.logger.Send("error", err.Error())
 
 		return err
@@ -188,7 +197,7 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 	//обновление в базе данных уже существующего документа
 	statusCode, countDel, err := dbs.UpdateDocument(ctx, currentIndex, listDeleting, nvbyte)
 	if err != nil {
-		err = supportingfunctions.CustomError(fmt.Errorf("uuid '%s' '%s'", newDocument.GetUUID(), err.Error()))
+		err = supportingfunctions.CustomError(fmt.Errorf("external_id:'%s' '%w'", newDocument.GetExternalID(), err))
 		dbs.logger.Send("error", err.Error())
 
 		return err
@@ -197,10 +206,10 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 	dbs.logger.Send(
 		"info",
 		fmt.Sprintf(
-			"database storage - note for type 'alert', count delete:'%d', count replacing fields:'%d' for alerts with uuid:'%s', status code:'%d'",
+			"database storage - note for type 'alert', count delete:'%d', count replacing fields:'%d' for alerts with extarnal_id:'%s', status code:'%d'",
 			countDel,
 			len(replasedFields),
-			newDocument.GetUUID(),
+			newDocument.GetExternalID(),
 			statusCode,
 		))
 
@@ -208,10 +217,13 @@ func (dbs *DatabaseStorage) addBiZoneAlerts(ctx context.Context, a any) error {
 		dbs.logger.Send("info", fmt.Sprintf("database storage - update field '%s' to document 'alert' with uuid '%s'", field, newDocument.GetUUID()))
 	}
 
-	idAddInfo = fmt.Sprintf("%s:%s", currentIndex, updateVerified.GetAdditionalInformation().SpecialUUID)
-
+	// !!!!!!!
+	// наверное дополнительный запрос пока лучше отключить что бы не сильно не нагружать
+	// базу данных и модуль обогащения дополнительной информацией
+	//
+	//idAddInfo = fmt.Sprintf("%s:%s", currentIndex, updateVerified.GetAdditionalInformation().SpecialUUID)
 	// запрос на обогащение документа дополнительной информацией
-	go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
+	//go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
 
 	return nil
 }
