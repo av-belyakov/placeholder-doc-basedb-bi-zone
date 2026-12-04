@@ -2,13 +2,12 @@ package supportingfunctions
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
-	"strconv"
 	"strings"
 )
 
-func ProcessingAnyJSON(_ context.Context, data []byte) (map[string]Element, error) {
+func ProcessingAnyJSON(ctx context.Context, data []byte) (map[string]Element, error) {
 	var root any
 	if err := json.Unmarshal(data, &root); err != nil {
 		return nil, err
@@ -28,27 +27,33 @@ func ProcessingAnyJSON(_ context.Context, data []byte) (map[string]Element, erro
 	}
 
 	elements := make(map[string]Element)
-	collect(root, "", elements)
+	collect(ctx, root, "", elements)
+
 	return elements, nil
 }
 
 // collect обходит дерево и складывает скалярные значения в out.
-func collect(node any, branch string, out map[string]Element) {
+func collect(ctx context.Context, node any, branch string, out map[string]Element) {
+	if ctx.Err() != nil {
+		return
+	}
+
 	switch v := node.(type) {
 	case map[string]any:
 		for key, val := range v {
-			collect(val, joinKey(branch, key), out)
+			collect(ctx, val, joinKey(branch, key), out)
 		}
 
 	case []any:
-		for i, val := range v {
+		for _, val := range v {
+			//
 			// индекс в ветке обязателен, иначе элементы массива
 			// перезаписывают друг друга в out
-			collect(val, joinKey(branch, strconv.Itoa(i)), out)
+			//
+			//collect(ctx, val, joinKey(branch, strconv.Itoa(i)), out)
+			//
+			collect(ctx, val, branch, out)
 		}
-
-	case nil:
-		// null пропускаем, как в исходной версии
 
 	case string:
 		out[branch] = Element{CommonValues{
@@ -64,6 +69,9 @@ func collect(node any, branch string, out map[string]Element) {
 		out[branch] = Element{CommonValues{
 			FieldName: leafName(branch), ValueType: "float", Value: v,
 		}}
+
+	case nil:
+		// null пропускаем, как в исходной версии
 	}
 }
 
@@ -71,6 +79,7 @@ func joinKey(branch, key string) string {
 	if branch == "" {
 		return key
 	}
+
 	return branch + "." + key
 }
 
@@ -78,5 +87,6 @@ func leafName(branch string) string {
 	if i := strings.LastIndexByte(branch, '.'); i >= 0 {
 		return branch[i+1:]
 	}
+
 	return branch
 }
