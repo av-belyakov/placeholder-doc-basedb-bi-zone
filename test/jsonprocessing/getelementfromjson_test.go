@@ -6,9 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/supportingfunctions"
+	"github.com/stretchr/testify/assert"
 )
 
 var (
@@ -18,7 +17,7 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	dataByte, err = os.ReadFile("../test_json/case_39100.json")
+	dataByte, err = os.ReadFile("../test_json/irpincident-example.json")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -26,19 +25,32 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func TestGetElementFromJSON(t *testing.T) {
-	var num int
-	for range 3 {
+func TestProcessingAnyJSON(t *testing.T) {
+	var numForTest1, numForTest2 int
+	t.Run("Test 1. Test function 'GetElementsFromJSON'", func(t *testing.T) {
 		data, err := supportingfunctions.GetElementsFromJSON(t.Context(), dataByte)
 		if err != nil {
 			fmt.Println("ERROR:", err)
 		}
 
-		fmt.Println("COUNT elements:", len(data))
-		num++
-	}
+		numForTest1 = len(data)
+	})
 
-	assert.Equal(t, num, 3)
+	t.Run("Test 2. Test function 'GetElementsFromJSON'", func(t *testing.T) {
+		supportingfunctions.ProcessingAnyJSON(t.Context(), dataByte)
+
+		data, err := supportingfunctions.GetElementsFromJSON(t.Context(), dataByte)
+		if err != nil {
+			fmt.Println("ERROR:", err)
+		}
+
+		numForTest2 = len(data)
+	})
+
+	fmt.Println("Test 1. COUNT elements:", numForTest1)
+	fmt.Println("Test 2. COUNT elements:", numForTest2)
+
+	assert.Equal(t, numForTest1, numForTest2)
 }
 
 /*

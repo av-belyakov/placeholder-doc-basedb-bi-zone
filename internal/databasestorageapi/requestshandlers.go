@@ -362,16 +362,16 @@ func (dbs *DatabaseStorage) GetUnderlineIds(ctx context.Context, indexName, spec
 		return ids, err
 	}
 
-	result, err := supportingfunctions.GetElementsFromJson(ctx, bodyRes)
+	result, err := supportingfunctions.GetElementsFromJSON(ctx, bodyRes)
 	if err != nil {
 		return ids, err
 	}
 
-	for _, v := range result {
-		for name, element := range v {
-			if name == "hits.hits._id" {
-				ids = append(ids, fmt.Sprint(element.Value))
-			}
+	for name, element := range result {
+		if name == "hits.hits._id" {
+			ids = append(ids, fmt.Sprint(element.Value))
+
+			break
 		}
 	}
 

@@ -158,10 +158,7 @@ func GetElementsFromJSON(ctx context.Context, data []byte) (map[string]Element, 
 	defer cancel()
 
 	chRes := make(chan chResult)
-	defer close(chRes)
-
 	result := ElementsFromJSON{Data: map[string]Element{}}
-	copyResult := map[string]Element{}
 
 	//обработчик входящих данных
 	go func(ctx context.Context, rst *ElementsFromJSON, ch <-chan chResult) {
@@ -193,9 +190,7 @@ func GetElementsFromJSON(ctx context.Context, data []byte) (map[string]Element, 
 	if err := json.Unmarshal(data, &listMap); err == nil {
 		//для карт
 		if len(listMap) == 0 {
-			cancel()
-
-			return copyResult, errors.New("error decoding the json file, it may be empty")
+			return map[string]Element{}, errors.New("error decoding the json file, it may be empty")
 		}
 
 		_ = processingReflectMap(chRes, listMap, "")
@@ -204,23 +199,20 @@ func GetElementsFromJSON(ctx context.Context, data []byte) (map[string]Element, 
 		// для срезов
 		listSlice := []any{}
 		if err = json.Unmarshal(data, &listSlice); err != nil {
-			cancel()
-
-			return copyResult, err
+			return map[string]Element{}, err
 		}
 
 		if len(listSlice) == 0 {
-			cancel()
-
-			return copyResult, errors.New("error decoding the json message, it may be empty")
+			return map[string]Element{}, errors.New("error decoding the json message, it may be empty")
 		}
 
 		_ = processingReflectSlice(chRes, listSlice, "")
 	}
 
-	cancel()
+	close(chRes)
 
 	result.mutex.RLock()
+	copyResult := make(map[string]Element, len(result.Data))
 	maps.Copy(copyResult, result.Data)
 	result.mutex.RUnlock()
 

@@ -188,7 +188,7 @@ func (dbs *DatabaseStorage) addSensorInformation(ctx context.Context, a any) err
 
 	//получаем наименование хранилища
 	// так как id для выполяемой задачи по поиску информации о месторасположении ip адресов
-	// был сформирован по следующему шаблону id := fmt.Sprintf("<index_elasticsearch>:%s", newDocument.GetUUID())
+	// был сформирован по следующему шаблону id := fmt.Sprintf("<index_elasticsearch>:%s", newDocument.GetSpecialID())
 	tmp := strings.Split(newDocument.TaskId, ":")
 	if len(tmp) <= 1 {
 		err := supportingfunctions.CustomError(errors.New("no value was found to determine the index name"))
