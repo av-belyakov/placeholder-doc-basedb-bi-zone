@@ -10,13 +10,13 @@ import (
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/internal/supportingfunctions"
 )
 
-// NewTest конструктор обработчика JSON сообщения
-func NewTest(logger interfaces.Logger) *DecoderJsonDocuments {
+// New конструктор обработчика JSON сообщения
+func New(logger interfaces.Logger) *DecoderJsonDocuments {
 	return &DecoderJsonDocuments{logger: logger}
 }
 
 // StartTest инициализация обработки
-func (s *DecoderJsonDocuments) StartTest(ctx context.Context, b []byte) (chan interfaces.CustomJsonDecoder, error) {
+func (s *DecoderJsonDocuments) Start(ctx context.Context, b []byte) (chan interfaces.CustomJsonDecoder, error) {
 	ch := make(chan interfaces.CustomJsonDecoder)
 
 	var root any
@@ -73,40 +73,40 @@ func collect(ctx context.Context, node any, branch string, ch chan<- interfaces.
 
 	case string:
 		ch <- &ChanInputSettings{
-			FieldName:   branch, //leafName(branch),
+			FieldName:   leafName(branch),
 			ValueType:   "string",
 			Value:       v,
-			FieldBranch: leafName(branch),
+			FieldBranch: branch,
 		}
 
 	case bool:
 		ch <- &ChanInputSettings{
-			FieldName:   branch, //leafName(branch),
+			FieldName:   leafName(branch),
 			ValueType:   "bool",
 			Value:       v,
-			FieldBranch: leafName(branch),
+			FieldBranch: branch,
 		}
 
 	case float64:
 		ch <- &ChanInputSettings{
-			FieldName:   branch, //leafName(branch),
+			FieldName:   leafName(branch),
 			ValueType:   "float64",
 			Value:       v,
-			FieldBranch: leafName(branch),
+			FieldBranch: branch,
 		}
 
 	case nil:
 		ch <- &ChanInputSettings{
-			FieldName:   branch, //leafName(branch),
+			FieldName:   leafName(branch),
 			ValueType:   "nil",
-			FieldBranch: leafName(branch),
+			FieldBranch: branch,
 		}
 	}
 }
 
 func leafName(branch string) string {
-	if i := strings.LastIndexByte(branch, '.'); i >= 0 {
-		return branch[i+1:]
+	if _, after, ok := strings.CutLast(branch, "."); ok {
+		return after
 	}
 
 	return branch
@@ -120,13 +120,13 @@ func joinKey(branch, key string) string {
 	return branch + "." + key
 }
 
-// New конструктор нового обработчика JSON сообщения
-func New(logger interfaces.Logger) *DecoderJsonDocuments {
+// NewOld конструктор нового обработчика JSON сообщения
+func NewOld(logger interfaces.Logger) *DecoderJsonDocuments {
 	return &DecoderJsonDocuments{logger: logger}
 }
 
-// Start инициализация обработки
-func (s *DecoderJsonDocuments) Start(b []byte) chan interfaces.CustomJsonDecoder {
+// StartOld инициализация обработки
+func (s *DecoderJsonDocuments) StartOld(b []byte) chan interfaces.CustomJsonDecoder {
 	chanInput := make(chan interfaces.CustomJsonDecoder)
 
 	go func() {

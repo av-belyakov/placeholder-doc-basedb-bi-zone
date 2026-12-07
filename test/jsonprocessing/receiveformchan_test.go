@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"testing"
 
@@ -15,7 +16,7 @@ import (
 )
 
 func TestReceiveFromChan(t *testing.T) {
-	var countT1, countT2 int
+	var nameItemsT1, nameItemsT2, branchItemsT1, branchItemsT2 []string
 
 	dataByte, err := os.ReadFile("../test_json/irpincident-example.json")
 	if err != nil {
@@ -45,13 +46,13 @@ func TestReceiveFromChan(t *testing.T) {
 	t.Run("Test 1", func(t *testing.T) {
 		decoder := decoderjsondocuments.New(logger)
 		for msg := range decoder.Start(dataByte) {
-			fmt.Printf("name:'%s', branch:'%s'\n", msg.GetFieldName(), msg.GetFieldBranch())
-			countT1++
+			//fmt.Printf("name:'%s', branch:'%s'\n", msg.GetFieldName(), msg.GetFieldBranch())
+
+			nameItemsT1 = append(nameItemsT1, msg.GetFieldName())
+			branchItemsT1 = append(branchItemsT1, msg.GetFieldBranch())
 		}
 
 	})
-
-	fmt.Println("==========================================")
 
 	t.Run("Test 2", func(t *testing.T) {
 		decoder := decoderjsondocuments.NewTest(logger)
@@ -63,18 +64,31 @@ func TestReceiveFromChan(t *testing.T) {
 
 		for msg := range ch {
 			//fmt.Printf("name:'%s', branch:'%s'\n", msg.GetFieldName(), msg.GetFieldBranch())
-			countT2++
-
 			if msg.GetValueType() == "nil" {
-				fmt.Printf("%+v", msg)
+				//fmt.Printf("%+v\n", msg)
+
+				continue
 			}
+
+			nameItemsT2 = append(nameItemsT2, msg.GetFieldName())
+			branchItemsT2 = append(branchItemsT2, msg.GetFieldBranch())
 		}
 	})
 
-	assert.Equal(t, countT1, countT2)
+	slices.Sort(nameItemsT1)
+	slices.Sort(nameItemsT2)
+	slices.Sort(branchItemsT1)
+	slices.Sort(branchItemsT2)
 
-	fmt.Println("Test 1 count elements:", countT1)
-	fmt.Println("Test 2 count elements:", countT2)
+	//for i := 0; i < len(branchItemsT1); i++ {
+	//	fmt.Printf("branch 1:'%s' = 2:'%s'\n", branchItemsT1[i], branchItemsT1[i])
+	//}
+
+	assert.True(t, slices.Equal(nameItemsT1, nameItemsT2))
+	assert.True(t, slices.Equal(branchItemsT1, branchItemsT2))
+
+	fmt.Println("Test 1 count branch elements:", len(branchItemsT1))
+	fmt.Println("Test 2 count branch elements:", len(branchItemsT2))
 
 	t.Cleanup(func() {
 		stop()

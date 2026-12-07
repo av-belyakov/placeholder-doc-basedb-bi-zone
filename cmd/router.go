@@ -84,7 +84,16 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 				switch msg.SubjectType {
 				case "alerts":
 					go func() {
-						id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(decoder.Start(msg.Data))
+						if ctx.Err() != nil {
+							return
+						}
+
+						chanDecoder, err := decoder.Start(ctx, msg.Data)
+						if err != nil {
+							logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("decoder a document type alert - %w", err)).Error())
+						}
+
+						id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(chanDecoder)
 						if err != nil {
 							logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("generating a document of type irp bizone alert - %w", err)).Error())
 						}
@@ -127,6 +136,10 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 				// soar.core.incident.created.v1
 				// case "soar.core.incident.changed.v1":
 				go func() {
+					if ctx.Err() != nil {
+						return
+					}
+
 					startTime := time.Now()
 					// делаем запроос к IRP что бы получить дополнительную информации по инциденту
 					response, statusCode, err := r.diContainer.IRPConnecter().GetIncident(ctx, data.Id)
@@ -144,8 +157,13 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 						return
 					}
 
+					chanDecoder, err := decoder.Start(ctx, response)
+					if err != nil {
+						logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("decoder a document type incident - %w", err)).Error())
+					}
+
 					// генерируем проверенную структуру
-					_, verifiedBiZoneIncident, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(decoder.Start(response))
+					_, verifiedBiZoneIncident, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(chanDecoder)
 					if err != nil {
 						logger.Send("error", supportingfunctions.CustomError(err).Error())
 					}
