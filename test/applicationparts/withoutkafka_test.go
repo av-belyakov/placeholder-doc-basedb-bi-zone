@@ -261,6 +261,13 @@ func handlerIncidentId(
 				continue
 			}
 
+			ch, err := decoder.Start(ctx, response)
+			if err != nil {
+				fmt.Println(err)
+
+				continue
+			}
+
 			if statusCode != http.StatusOK {
 				//fmt.Printf("принят код статуса %d %s\n", statusCode, string(response))
 
@@ -268,7 +275,7 @@ func handlerIncidentId(
 			}
 
 			//fmt.Printf("генерируем проверенную структуру для инцидента '%s'\n", id)
-			_, verifiedBiZoneIncident, _, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(decoder.Start(response))
+			_, verifiedBiZoneIncident, _, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)
 			if err != nil {
 				fmt.Println("ERROR", err)
 

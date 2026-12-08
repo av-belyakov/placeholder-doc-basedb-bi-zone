@@ -88,7 +88,10 @@ func TestGetIncidentDocumentFromIRP(t *testing.T) {
 	})
 
 	t.Run(fmt.Sprintf("Обрабатываем полученные от IRP данные по инциденту №%s", Incident_Number), func(t *testing.T) {
-		uuid, verifiedIncedent, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(decoder.Start(data))
+		ch, err := decoder.Start(ctx, data)
+		assert.NoError(t, err)
+
+		uuid, verifiedIncedent, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)
 		assert.NoError(t, err)
 
 		fmt.Printf("Document generated UUID:%s\n", uuid)

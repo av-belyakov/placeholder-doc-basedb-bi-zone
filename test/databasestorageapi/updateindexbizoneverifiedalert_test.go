@@ -117,7 +117,10 @@ func TestUpdateIndexBiZoneVerifiedAlert(t *testing.T) {
 
 	t.Run("Тест 3. Генерирование нового объекта типа datamodels.VerifiedBiZoneAlert", func(t *testing.T) {
 		decoder := decoderjsondocuments.New(logging)
-		id, verifedBiZoneAlert, _, err = documentgenerator.BiZoneAlertsGenerator(decoder.Start(fb))
+		ch, err := decoder.Start(ctx, fb)
+		assert.NoError(t, err)
+
+		id, verifedBiZoneAlert, _, err = documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)
 		assert.NoError(t, err)
 
 		fmt.Println("\tID:", id)

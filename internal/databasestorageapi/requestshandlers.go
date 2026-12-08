@@ -3,7 +3,8 @@ package databasestorageapi
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -25,7 +26,7 @@ func (dbs *DatabaseStorage) GetExistingIndexes(ctx context.Context, pattern stri
 	}
 
 	listIndexes := []string(nil)
-	msg := []struct {
+	response := []struct {
 		Index string `json:"index"`
 	}(nil)
 
@@ -41,11 +42,12 @@ func (dbs *DatabaseStorage) GetExistingIndexes(ctx context.Context, pattern stri
 	}
 	defer bodyClose(res)
 
-	if err = json.NewDecoder(res.Body).Decode(&msg); err != nil {
+	//if err = json.NewDecoder(res.Body).Decode(&msg); err != nil {
+	if err := json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &response); err != nil && err != io.EOF {
 		return nil, err
 	}
 
-	for _, v := range msg {
+	for _, v := range response {
 		if !strings.Contains(v.Index, pattern) {
 			continue
 		}
@@ -87,8 +89,8 @@ func (dbs *DatabaseStorage) GetIndexSetting(ctx context.Context, index string) (
 		return
 	}
 
-	err = json.NewDecoder(res.Body).Decode(&settings)
-	if err != nil {
+	//err = json.NewDecoder(res.Body).Decode(&settings)
+	if err = json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &settings); err != nil && err != io.EOF {
 		return
 	}
 
@@ -112,13 +114,14 @@ func (dbs *DatabaseStorage) SetIndexSetting(ctx context.Context, indexes []strin
 		return true, nil
 	}
 
-	r := map[string]any{}
-	if err = json.NewDecoder(res.Body).Decode(&r); err != nil {
+	response := map[string]any{}
+	//if err = json.NewDecoder(res.Body).Decode(&r); err != nil {
+	if err = json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &response); err != nil && err != io.EOF {
 		_, f, l, _ := runtime.Caller(0)
 		return true, fmt.Errorf("'%v' %s:%d", err, f, l-1)
 	}
 
-	if e, ok := r["error"]; ok {
+	if e, ok := response["error"]; ok {
 		return true, fmt.Errorf("received from module Elsaticsearch: %s (%s)", res.Status(), e)
 	}
 

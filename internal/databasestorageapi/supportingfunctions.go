@@ -1,7 +1,7 @@
 package databasestorageapi
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/elastic/go-elasticsearch/v9/esapi"

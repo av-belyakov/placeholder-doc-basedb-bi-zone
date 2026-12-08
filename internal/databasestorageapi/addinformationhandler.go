@@ -2,7 +2,8 @@ package databasestorageapi
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -122,7 +123,10 @@ func (dbs *DatabaseStorage) addGeoIPInformation(ctx context.Context, a any) erro
 		}
 	}
 
-	request, err := json.MarshalIndent(datamodels.AdditionalInformationIpAddress{IpAddresses: geoIpInfo}, "", " ")
+	request, err := json.Marshal(
+		datamodels.AdditionalInformationIpAddress{IpAddresses: geoIpInfo},
+		jsontext.WithIndent(" "),
+	)
 	if err != nil {
 		err := supportingfunctions.CustomError(fmt.Errorf("@special_uuid:'%s', '%w'", specialUUID, err))
 		dbs.logger.Send("error", err.Error())
@@ -241,7 +245,10 @@ func (dbs *DatabaseStorage) addSensorInformation(ctx context.Context, a any) err
 		return err
 	}
 
-	request, err := json.MarshalIndent(datamodels.AdditionalInformationSensors{Sensors: sensorInfoList}, "", " ")
+	request, err := json.Marshal(
+		datamodels.AdditionalInformationSensors{Sensors: sensorInfoList},
+		jsontext.WithIndent(" "),
+	)
 	if err != nil {
 		err := supportingfunctions.CustomError(fmt.Errorf("'rootId '%s', json unmarshal - '%w'", newDocument.TaskId, err))
 		dbs.logger.Send("error", err.Error())

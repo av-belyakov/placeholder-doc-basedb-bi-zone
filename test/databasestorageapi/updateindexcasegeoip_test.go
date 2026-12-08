@@ -68,7 +68,10 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 	}
 
 	decoder := decoderjsondocuments.New(logging)
-	chDecode := decoder.Start(b)
+	chDecode, err := decoder.Start(ctx, b)
+	if err != nil {
+		return rootId, verifiedAlert, err
+	}
 
 	logging := helpers.NewLogging()
 
@@ -91,7 +94,7 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 		}
 	}(ctx, logging)
 
-	rootId, verifiedAlert, _, err = documentgenerator.BiZoneAlertsGenerator(chDecode)
+	rootId, verifiedAlert, _, err = documentgenerator.GeneratingVerifiedDocumentFromAlerts(chDecode)
 	if err != nil {
 		return rootId, verifiedAlert, err
 	}

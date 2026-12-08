@@ -97,7 +97,10 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 	chData := make(chan any, 1)
 
 	t.Run("Тест 1. Генерирование проверенного документа содержащего данные по инциденту", func(t *testing.T) {
-		id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(decoder.Start(incidentRaw))
+		ch, err := decoder.Start(ctx, incidentRaw)
+		assert.NoError(t, err)
+
+		id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)
 		assert.NoError(t, err)
 
 		fmt.Println("\nID:", id)

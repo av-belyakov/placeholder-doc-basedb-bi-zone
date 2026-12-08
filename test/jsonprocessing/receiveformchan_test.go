@@ -45,7 +45,12 @@ func TestReceiveFromChan(t *testing.T) {
 
 	t.Run("Test 1", func(t *testing.T) {
 		decoder := decoderjsondocuments.New(logger)
-		for msg := range decoder.Start(dataByte) {
+		ch, err := decoder.Start(ctx, dataByte)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		for msg := range ch {
 			//fmt.Printf("name:'%s', branch:'%s'\n", msg.GetFieldName(), msg.GetFieldBranch())
 
 			nameItemsT1 = append(nameItemsT1, msg.GetFieldName())
@@ -55,9 +60,9 @@ func TestReceiveFromChan(t *testing.T) {
 	})
 
 	t.Run("Test 2", func(t *testing.T) {
-		decoder := decoderjsondocuments.NewTest(logger)
+		decoder := decoderjsondocuments.New(logger)
 
-		ch, err := decoder.StartTest(ctx, dataByte)
+		ch, err := decoder.Start(ctx, dataByte)
 		if err != nil {
 			log.Fatal(err)
 		}
