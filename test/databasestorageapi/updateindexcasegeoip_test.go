@@ -2,7 +2,8 @@ package databasestorageapi_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"os"
@@ -174,9 +175,10 @@ func TestUpdateIndexCaseGeoIp(t *testing.T) {
 
 	t.Log("underlineId:", underlineId)
 
-	request, err := json.MarshalIndent(datamodels.AdditionalInformationIpAddress{
-		IpAddresses: listIPAddress,
-	}, "", " ")
+	request, err := json.Marshal(
+		datamodels.AdditionalInformationIpAddress{IpAddresses: listIPAddress},
+		jsontext.WithIndent(" "),
+	)
 	assert.NoError(t, err)
 
 	time.Sleep(2 * time.Second)

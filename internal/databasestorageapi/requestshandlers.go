@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"runtime"
 	"strings"
 	"time"
 
@@ -38,13 +37,12 @@ func (dbs *DatabaseStorage) GetExistingIndexes(ctx context.Context, pattern stri
 		dbs.client.Cat.Indices.WithFormat("json"),
 	)
 	if err != nil {
-		return nil, err
+		return nil, supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
-	//if err = json.NewDecoder(res.Body).Decode(&msg); err != nil {
 	if err := json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &response); err != nil && err != io.EOF {
-		return nil, err
+		return nil, supportingfunctions.CustomError(err)
 	}
 
 	for _, v := range response {
@@ -55,7 +53,7 @@ func (dbs *DatabaseStorage) GetExistingIndexes(ctx context.Context, pattern stri
 		listIndexes = append(listIndexes, v.Index)
 	}
 
-	return listIndexes, err
+	return listIndexes, nil
 }
 
 // GetIndexSetting настройки выбранного индекса
@@ -89,7 +87,6 @@ func (dbs *DatabaseStorage) GetIndexSetting(ctx context.Context, index string) (
 		return
 	}
 
-	//err = json.NewDecoder(res.Body).Decode(&settings)
 	if err = json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &settings); err != nil && err != io.EOF {
 		return
 	}
@@ -106,7 +103,7 @@ func (dbs *DatabaseStorage) SetIndexSetting(ctx context.Context, indexes []strin
 
 	res, err := indicesSettings.Do(ctx, dbs.client.Transport)
 	if err != nil {
-		return false, err
+		return false, supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
@@ -115,10 +112,8 @@ func (dbs *DatabaseStorage) SetIndexSetting(ctx context.Context, indexes []strin
 	}
 
 	response := map[string]any{}
-	//if err = json.NewDecoder(res.Body).Decode(&r); err != nil {
 	if err = json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &response); err != nil && err != io.EOF {
-		_, f, l, _ := runtime.Caller(0)
-		return true, fmt.Errorf("'%v' %s:%d", err, f, l-1)
+		return true, supportingfunctions.CustomError(err)
 	}
 
 	if e, ok := response["error"]; ok {
@@ -133,11 +128,11 @@ func (dbs *DatabaseStorage) DelIndexSetting(ctx context.Context, indexes []strin
 	req := esapi.IndicesDeleteRequest{Index: indexes}
 	res, err := req.Do(ctx, dbs.client.Transport)
 	if err != nil {
-		return err
+		return supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
-	return err
+	return nil
 }
 
 // GetDocument выполняет запросы по поиску документа
@@ -155,13 +150,13 @@ func (dbs *DatabaseStorage) GetDocument(ctx context.Context, indexes []string, q
 		dbs.client.Search.WithBody(query),
 	)
 	if err != nil {
-		return response, err
+		return response, supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
 	response, err = io.ReadAll(res.Body)
 	if err != nil {
-		return response, err
+		return response, supportingfunctions.CustomError(err)
 	}
 
 	return response, nil
@@ -182,7 +177,7 @@ func (dbs *DatabaseStorage) InsertDocument(ctx context.Context, index string, b 
 
 	bodyRes, err := io.ReadAll(res.Body)
 	if err != nil {
-		return res.StatusCode, err
+		return res.StatusCode, supportingfunctions.CustomError(err)
 	}
 
 	ctxTimeout, ctxCancel := context.WithTimeout(ctx, time.Second*10)
@@ -190,12 +185,12 @@ func (dbs *DatabaseStorage) InsertDocument(ctx context.Context, index string, b 
 
 	result, err := supportingfunctions.GetElementsFromJSON(ctxTimeout, bodyRes)
 	if err != nil {
-		return res.StatusCode, err
+		return res.StatusCode, supportingfunctions.CustomError(err)
 	}
 
 	for k, v := range result {
 		if strings.Contains(k, "error") {
-			return res.StatusCode, errors.New(fmt.Sprint(v.Value))
+			return res.StatusCode, supportingfunctions.CustomError(errors.New(fmt.Sprint(v.Value)))
 		}
 	}
 
@@ -218,8 +213,11 @@ func (dbs *DatabaseStorage) UpdateDocument(ctx context.Context, currentIndex str
 	defer ctxCancel()
 
 	statusCode, err = dbs.InsertDocument(ctxTimeout, currentIndex, document)
+	if err != nil {
+		return 500, countDel, supportingfunctions.CustomError(err)
+	}
 
-	return statusCode, countDel, err
+	return statusCode, countDel, nil
 }
 
 // SetMaxTotalFieldsLimit устанавливает максимальный лимит полей для
@@ -239,7 +237,7 @@ func (dbs *DatabaseStorage) SetMaxTotalFieldsLimit(ctx context.Context, indexes 
 
 		indexSettings, err := dbs.GetIndexSetting(ctx, indexName)
 		if err != nil {
-			return "", false, err
+			return "", false, supportingfunctions.CustomError(err)
 		}
 
 		if info, ok := indexSettings[indexName]; ok {
@@ -283,7 +281,7 @@ func (dbs *DatabaseStorage) SetMaxTotalFieldsLimit(ctx context.Context, indexes 
 	if _, err := dbs.SetIndexSetting(ctxTimeout, indexForTotalFieldsLimit, query); err != nil {
 		errList = errors.Join(errList, err)
 
-		return err
+		return supportingfunctions.CustomError(err)
 	}
 
 	return errList
@@ -310,18 +308,18 @@ func (dbs *DatabaseStorage) GetUnderlineId(ctx context.Context, indexName, speci
 		dbs.client.Search.WithBody(query),
 	)
 	if err != nil {
-		return "", err
+		return "", supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
 	bodyRes, err := io.ReadAll(res.Body)
 	if err != nil {
-		return "", err
+		return "", supportingfunctions.CustomError(err)
 	}
 
 	result, err := supportingfunctions.GetElementsFromJSON(ctx, bodyRes)
 	if err != nil {
-		return "", err
+		return "", supportingfunctions.CustomError(err)
 	}
 
 	for k, v := range result {
@@ -356,18 +354,18 @@ func (dbs *DatabaseStorage) GetUnderlineIds(ctx context.Context, indexName, spec
 		dbs.client.Search.WithBody(query),
 	)
 	if err != nil {
-		return ids, err
+		return ids, supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
 	bodyRes, err := io.ReadAll(res.Body)
 	if err != nil {
-		return ids, err
+		return ids, supportingfunctions.CustomError(err)
 	}
 
 	result, err := supportingfunctions.GetElementsFromJSON(ctx, bodyRes)
 	if err != nil {
-		return ids, err
+		return ids, supportingfunctions.CustomError(err)
 	}
 
 	for name, element := range result {
@@ -405,23 +403,23 @@ func (dbs *DatabaseStorage) SearchGeoIPInformation(ctx context.Context, indexNam
 		dbs.client.Search.WithBody(query),
 	)
 	if err != nil {
-		return "", geoIpInformation, err
+		return "", geoIpInformation, supportingfunctions.CustomError(err)
 	}
 	defer bodyClose(res)
 
 	bodyRes, err := io.ReadAll(res.Body)
 	if err != nil {
-		return "", geoIpInformation, err
+		return "", geoIpInformation, supportingfunctions.CustomError(err)
 	}
 
 	result, err := supportingfunctions.GetElementsFromJSON(ctx, bodyRes)
 	if err != nil {
-		return "", geoIpInformation, err
+		return "", geoIpInformation, supportingfunctions.CustomError(err)
 	}
 
 	resTmp := ResponseTemplateAdditionalInformation{}
 	if err = json.Unmarshal(bodyRes, &resTmp); err != nil {
-		return "", geoIpInformation, err
+		return "", geoIpInformation, supportingfunctions.CustomError(err)
 	}
 
 	var underlineId string

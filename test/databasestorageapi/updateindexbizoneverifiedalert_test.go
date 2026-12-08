@@ -2,7 +2,8 @@ package databasestorageapi
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"os"
@@ -155,7 +156,7 @@ func TestUpdateIndexBiZoneVerifiedAlert(t *testing.T) {
 
 		//обрабатываем принятую от базы данных информацию
 		response := databasestorageapi.ResponseVerifiedBiZoneAlerts{}
-		err = json.NewDecoder(res.Body).Decode(&response)
+		err = json.UnmarshalDecode(jsontext.NewDecoder(res.Body), &response)
 		assert.NoError(t, err)
 
 		//проверяем наличие документа

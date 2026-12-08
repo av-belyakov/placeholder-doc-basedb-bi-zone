@@ -1,6 +1,6 @@
 module github.com/av-belyakov/placeholder_doc-basedb_bi.zone
 
-go 1.27.1
+go 1.27.4
 
 require (
 	github.com/av-belyakov/simplelogger v0.0.0-20250924090323-6ab0607b4a4b
