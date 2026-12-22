@@ -112,6 +112,10 @@ func (i *VerifiedBiZoneIRPIncident) SetKeyFieldElement(v string) error {
 
 // SetAnyKeyFieldElement добавляет некоторое значение в список 'keyfield'
 func (i *VerifiedBiZoneIRPIncident) SetAnyKeyFieldElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetKeyFieldElement(fmt.Sprint(a))
 }
 
@@ -138,6 +142,10 @@ func (i *VerifiedBiZoneIRPIncident) SetActivityDetectedElement(v string) error {
 
 // SetAnyActivityDetectedElement добавляет некоторое значение в список 'activity_detected'
 func (i *VerifiedBiZoneIRPIncident) SetAnyActivityDetectedElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetActivityDetectedElement(fmt.Sprint(a))
 }
 
@@ -164,6 +172,10 @@ func (i *VerifiedBiZoneIRPIncident) SetSecondaryCategoryElement(v string) error 
 
 // SetAnySecondaryCategoryElement добавляет некоторое значение в список 'secondary_category'
 func (i *VerifiedBiZoneIRPIncident) SetAnySecondaryCategoryElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetSecondaryCategoryElement(fmt.Sprint(a))
 }
 
@@ -190,6 +202,10 @@ func (i *VerifiedBiZoneIRPIncident) SetPlatformHostnameElement(v string) error {
 
 // SetAnyPlatformHostnameElement добавляет некоторое значение в список 'detection_rules'
 func (i *VerifiedBiZoneIRPIncident) SetAnyPlatformHostnameElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetPlatformHostnameElement(fmt.Sprint(a))
 }
 
@@ -247,6 +263,10 @@ func (i *VerifiedBiZoneIRPIncident) SetParsedActivityDetectedElement(v string) e
 
 // SetAnyParsedActivityDetected добавляет некоторое значение в список 'parsed_activity_detected'
 func (i *VerifiedBiZoneIRPIncident) SetAnyParsedActivityDetectedElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetParsedActivityDetectedElement(fmt.Sprint(a))
 }
 
@@ -273,6 +293,10 @@ func (i *VerifiedBiZoneIRPIncident) SetAttachmentsElement(v string) error {
 
 // SetAnyAttachmentsElement добавляет некоторое значение в список 'attachments'
 func (i *VerifiedBiZoneIRPIncident) SetAnyAttachmentsElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetAttachmentsElement(fmt.Sprint(a))
 }
 
@@ -299,6 +323,10 @@ func (i *VerifiedBiZoneIRPIncident) SetEmlsElement(v string) error {
 
 // SetAnyEmlsElement добавляет некоторое значение в список 'emls'
 func (i *VerifiedBiZoneIRPIncident) SetAnyEmlsElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetEmlsElement(fmt.Sprint(a))
 }
 
@@ -325,6 +353,10 @@ func (i *VerifiedBiZoneIRPIncident) SetSlasElement(v string) error {
 
 // SetAnySlasElement добавляет некоторое значение в список 'slas'
 func (i *VerifiedBiZoneIRPIncident) SetAnySlasElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetSlasElement(fmt.Sprint(a))
 }
 
@@ -351,6 +383,10 @@ func (i *VerifiedBiZoneIRPIncident) SetBadgesElement(v string) error {
 
 // SetAnyBadgesElement добавляет некоторое значение в список 'badges'
 func (i *VerifiedBiZoneIRPIncident) SetAnyBadgesElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetBadgesElement(fmt.Sprint(a))
 }
 
@@ -377,6 +413,10 @@ func (i *VerifiedBiZoneIRPIncident) SetWatchersIdElement(v string) error {
 
 // SetAnyWatchersIdElement добавляет некоторое значение в список 'watchers_id'
 func (i *VerifiedBiZoneIRPIncident) SetAnyWatchersIdElement(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetWatchersIdElement(fmt.Sprint(a))
 }
 
@@ -718,6 +758,10 @@ func (i *VerifiedBiZoneIRPIncident) SetKey(v string) error {
 
 // SetAnyKey для поля 'key'
 func (i *VerifiedBiZoneIRPIncident) SetAnyKey(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetKey(fmt.Sprint(a))
 }
 
@@ -735,6 +779,10 @@ func (i *VerifiedBiZoneIRPIncident) SetStatus(v string) error {
 
 // SetAnyStatus для поля 'status'
 func (i *VerifiedBiZoneIRPIncident) SetAnyStatus(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetStatus(fmt.Sprint(a))
 }
 
@@ -752,6 +800,10 @@ func (i *VerifiedBiZoneIRPIncident) SetSummary(v string) error {
 
 // SetAnySummary для поля 'summary'
 func (i *VerifiedBiZoneIRPIncident) SetAnySummary(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetSummary(fmt.Sprint(a))
 }
 
@@ -769,6 +821,10 @@ func (i *VerifiedBiZoneIRPIncident) SetPriority(v string) error {
 
 // SetAnyPriority для поля 'priority'
 func (i *VerifiedBiZoneIRPIncident) SetAnyPriority(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetPriority(fmt.Sprint(a))
 }
 
@@ -786,6 +842,10 @@ func (i *VerifiedBiZoneIRPIncident) SetTenantId(v string) error {
 
 // SetAnyTenantId для поля 'tenant_id'
 func (i *VerifiedBiZoneIRPIncident) SetAnyTenantId(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetTenantId(fmt.Sprint(a))
 }
 
@@ -803,6 +863,10 @@ func (i *VerifiedBiZoneIRPIncident) SetIssueType(v string) error {
 
 // SetAnyIssueType для поля 'issue_type'
 func (i *VerifiedBiZoneIRPIncident) SetAnyIssueType(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetIssueType(fmt.Sprint(a))
 }
 
@@ -820,6 +884,10 @@ func (i *VerifiedBiZoneIRPIncident) SetDescription(v string) error {
 
 // SetAnyDescription для поля 'description'
 func (i *VerifiedBiZoneIRPIncident) SetAnyDescription(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetDescription(fmt.Sprint(a))
 }
 
@@ -837,6 +905,10 @@ func (i *VerifiedBiZoneIRPIncident) SetRenderedDescription(v string) error {
 
 // SetAnyRenderedDescription для поля 'rendered_description'
 func (i *VerifiedBiZoneIRPIncident) SetAnyRenderedDescription(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetRenderedDescription(fmt.Sprint(a))
 }
 
@@ -854,6 +926,10 @@ func (i *VerifiedBiZoneIRPIncident) SetStatusDescription(v string) error {
 
 // SetAnyStatusDescription для поля 'status_description'
 func (i *VerifiedBiZoneIRPIncident) SetAnyStatusDescription(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetStatusDescription(fmt.Sprint(a))
 }
 
@@ -871,6 +947,10 @@ func (i *VerifiedBiZoneIRPIncident) SetAssigneeDisplayName(v string) error {
 
 // SetAnyAssigneeDisplayName для поля 'assignee_displayName'
 func (i *VerifiedBiZoneIRPIncident) SetAnyAssigneeDisplayName(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetAssigneeDisplayName(fmt.Sprint(a))
 }
 
@@ -888,6 +968,10 @@ func (i *VerifiedBiZoneIRPIncident) SetReporterDisplayName(v string) error {
 
 // SetAnyReporterDisplayName для поля 'reporter_displayName'
 func (i *VerifiedBiZoneIRPIncident) SetAnyReporterDisplayName(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetReporterDisplayName(fmt.Sprint(a))
 }
 
@@ -905,6 +989,10 @@ func (i *VerifiedBiZoneIRPIncident) SetCreatorDisplayName(v string) error {
 
 // SetAnyCreatorDisplayName для поля 'creator_displayName'
 func (i *VerifiedBiZoneIRPIncident) SetAnyCreatorDisplayName(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetCreatorDisplayName(fmt.Sprint(a))
 }
 
@@ -922,6 +1010,10 @@ func (i *VerifiedBiZoneIRPIncident) SetReporterEmailAddress(v string) error {
 
 // SetAnyReporterEmailAddress для поля 'reporter_emailAddress'
 func (i *VerifiedBiZoneIRPIncident) SetAnyReporterEmailAddress(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetReporterEmailAddress(fmt.Sprint(a))
 }
 
@@ -939,6 +1031,10 @@ func (i *VerifiedBiZoneIRPIncident) SetPrimaryCategory(v string) error {
 
 // SetAnyPrimaryCategory для поля 'primary_category'
 func (i *VerifiedBiZoneIRPIncident) SetAnyPrimaryCategory(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetPrimaryCategory(fmt.Sprint(a))
 }
 
@@ -956,6 +1052,10 @@ func (i *VerifiedBiZoneIRPIncident) SetResolutionDate(v string) error {
 
 // SetAnyResolutionDate для поля 'resolutiondate'
 func (i *VerifiedBiZoneIRPIncident) SetAnyResolutionDate(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetResolutionDate(fmt.Sprint(a))
 }
 
@@ -973,6 +1073,10 @@ func (i *VerifiedBiZoneIRPIncident) SetResolutionName(v string) error {
 
 // SetAnyResolutionName для поля 'resolution_name'
 func (i *VerifiedBiZoneIRPIncident) SetAnyResolutionName(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetResolutionName(fmt.Sprint(a))
 }
 
@@ -990,6 +1094,10 @@ func (i *VerifiedBiZoneIRPIncident) SetResolutionDetailed(v string) error {
 
 // SetAnyResolutionDetailed для поля 'resolution_detailed'
 func (i *VerifiedBiZoneIRPIncident) SetAnyResolutionDetailed(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetResolutionDetailed(fmt.Sprint(a))
 }
 
@@ -1007,6 +1115,10 @@ func (i *VerifiedBiZoneIRPIncident) SetPlatformUrl(v string) error {
 
 // SetAnyPlatformUrl для поля 'platform_url'
 func (i *VerifiedBiZoneIRPIncident) SetAnyPlatformUrl(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetPlatformUrl(fmt.Sprint(a))
 }
 
@@ -1024,6 +1136,10 @@ func (i *VerifiedBiZoneIRPIncident) SetAttackType(v string) error {
 
 // SetAnyAttackType для поля 'attack_type'
 func (i *VerifiedBiZoneIRPIncident) SetAnyAttackType(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetAttackType(fmt.Sprint(a))
 }
 
@@ -1041,6 +1157,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGossopkaSendTime(v string) error {
 
 // SetAnyGossopkaSendTime для поля 'gossopka_send_time'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGossopkaSendTime(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGossopkaSendTime(fmt.Sprint(a))
 }
 
@@ -1058,6 +1178,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGtiSendTime(v string) error {
 
 // SetAnyGtiSendTime для поля 'gti_send_time'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGtiSendTime(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGtiSendTime(fmt.Sprint(a))
 }
 
@@ -1075,6 +1199,10 @@ func (i *VerifiedBiZoneIRPIncident) SetCustomerStarRatingComment(v string) error
 
 // SetAnyCustomerStarRatingComment для поля 'customer_star_rating_comment'
 func (i *VerifiedBiZoneIRPIncident) SetAnyCustomerStarRatingComment(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetCustomerStarRatingComment(fmt.Sprint(a))
 }
 
@@ -1092,6 +1220,10 @@ func (i *VerifiedBiZoneIRPIncident) SetRecommendations(v string) error {
 
 // SetAnyRecommendations для поля 'recommendations'
 func (i *VerifiedBiZoneIRPIncident) SetAnyRecommendations(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetRecommendations(fmt.Sprint(a))
 }
 
@@ -1109,6 +1241,10 @@ func (i *VerifiedBiZoneIRPIncident) SetAffectedService(v string) error {
 
 // SetAnyAffectedService для поля 'affected_service'
 func (i *VerifiedBiZoneIRPIncident) SetAnyAffectedService(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetAffectedService(fmt.Sprint(a))
 }
 
@@ -1126,6 +1262,10 @@ func (i *VerifiedBiZoneIRPIncident) SetFakeAsPath(v string) error {
 
 // SetAnyFakeAsPath для поля 'fake_as_path'
 func (i *VerifiedBiZoneIRPIncident) SetAnyFakeAsPath(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetFakeAsPath(fmt.Sprint(a))
 }
 
@@ -1143,6 +1283,10 @@ func (i *VerifiedBiZoneIRPIncident) SetFakePrefix(v string) error {
 
 // SetAnyFakePrefix для поля 'fake_prefix'
 func (i *VerifiedBiZoneIRPIncident) SetAnyFakePrefix(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetFakePrefix(fmt.Sprint(a))
 }
 
@@ -1160,6 +1304,10 @@ func (i *VerifiedBiZoneIRPIncident) SetFpType(v string) error {
 
 // SetAnyFpType для поля 'fp_type'
 func (i *VerifiedBiZoneIRPIncident) SetAnyFpType(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetFpType(fmt.Sprint(a))
 }
 
@@ -1177,6 +1325,10 @@ func (i *VerifiedBiZoneIRPIncident) SetLookingGlass(v string) error {
 
 // SetAnyLookingGlass для поля 'looking_glass'
 func (i *VerifiedBiZoneIRPIncident) SetAnyLookingGlass(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetLookingGlass(fmt.Sprint(a))
 }
 
@@ -1194,6 +1346,10 @@ func (i *VerifiedBiZoneIRPIncident) SetSpamRecipients(v string) error {
 
 // SetAnySpamRecipients для поля 'spam_recipients'
 func (i *VerifiedBiZoneIRPIncident) SetAnySpamRecipients(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetSpamRecipients(fmt.Sprint(a))
 }
 
@@ -1211,6 +1367,10 @@ func (i *VerifiedBiZoneIRPIncident) SetTLP(v string) error {
 
 // SetAnyTLP для поля 'tlp'
 func (i *VerifiedBiZoneIRPIncident) SetAnyTLP(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetTLP(fmt.Sprint(a))
 }
 
@@ -1228,6 +1388,10 @@ func (i *VerifiedBiZoneIRPIncident) SetUsualPrefix(v string) error {
 
 // SetAnyUsualPrefix для поля 'usual_prefix'
 func (i *VerifiedBiZoneIRPIncident) SetAnyUsualPrefix(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetUsualPrefix(fmt.Sprint(a))
 }
 
@@ -1245,6 +1409,10 @@ func (i *VerifiedBiZoneIRPIncident) SetUsualAsPath(v string) error {
 
 // SetAnyUsualAsPath для поля 'usual_as_path'
 func (i *VerifiedBiZoneIRPIncident) SetAnyUsualAsPath(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetUsualAsPath(fmt.Sprint(a))
 }
 
@@ -1262,6 +1430,10 @@ func (i *VerifiedBiZoneIRPIncident) SetSource(v string) error {
 
 // SetAnySource для поля 'source'
 func (i *VerifiedBiZoneIRPIncident) SetAnySource(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetSource(fmt.Sprint(a))
 }
 
@@ -1279,6 +1451,10 @@ func (i *VerifiedBiZoneIRPIncident) SetExternalId(v string) error {
 
 // SetAnyExternalId для поля 'external_id'
 func (i *VerifiedBiZoneIRPIncident) SetAnyExternalId(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetExternalId(fmt.Sprint(a))
 }
 
@@ -1296,6 +1472,10 @@ func (i *VerifiedBiZoneIRPIncident) SetUnderlineSource(v string) error {
 
 // SetAnyUnderlineSource для поля '_source'
 func (i *VerifiedBiZoneIRPIncident) SetAnyUnderlineSource(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetUnderlineSource(fmt.Sprint(a))
 }
 
@@ -1313,6 +1493,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGossopkaKey(v string) error {
 
 // SetAnyGossopkaKey для поля 'gossopka_key'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGossopkaKey(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGossopkaKey(fmt.Sprint(a))
 }
 
@@ -1330,6 +1514,10 @@ func (i *VerifiedBiZoneIRPIncident) SetService(v string) error {
 
 // SetAnyService для поля 'service'
 func (i *VerifiedBiZoneIRPIncident) SetAnyService(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetService(fmt.Sprint(a))
 }
 
@@ -1347,6 +1535,10 @@ func (i *VerifiedBiZoneIRPIncident) SetAssignee(v string) error {
 
 // SetAnyAssignee для поля 'assignee'
 func (i *VerifiedBiZoneIRPIncident) SetAnyAssignee(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetAssignee(fmt.Sprint(a))
 }
 
@@ -1364,6 +1556,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGtiId(v string) error {
 
 // SetAnyGtiId для поля 'gti_id'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGtiId(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGtiId(fmt.Sprint(a))
 }
 
@@ -1381,6 +1577,10 @@ func (i *VerifiedBiZoneIRPIncident) SetCustomerStarRating(v string) error {
 
 // SetAnyCustomerStarRating для поля 'customer_star_rating'
 func (i *VerifiedBiZoneIRPIncident) SetAnyCustomerStarRating(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetCustomerStarRating(fmt.Sprint(a))
 }
 
@@ -1398,6 +1598,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGossopkaId(v string) error {
 
 // SetAnyGossopkaId для поля 'gossopka_id'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGossopkaId(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGossopkaId(fmt.Sprint(a))
 }
 
@@ -1415,6 +1619,10 @@ func (i *VerifiedBiZoneIRPIncident) SetMitreCov(v string) error {
 
 // SetAnyMitreCov для поля 'mitre_cov'
 func (i *VerifiedBiZoneIRPIncident) SetAnyMitreCov(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetMitreCov(fmt.Sprint(a))
 }
 
@@ -1432,6 +1640,10 @@ func (i *VerifiedBiZoneIRPIncident) SetResponseTeam(v string) error {
 
 // SetAnyResponseTeam для поля 'response_team'
 func (i *VerifiedBiZoneIRPIncident) SetAnyResponseTeam(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetResponseTeam(fmt.Sprint(a))
 }
 
@@ -1449,6 +1661,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGossopkaErrors(v string) error {
 
 // SetAnyGossopkaErrors для поля 'gossopka_errors'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGossopkaErrors(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGossopkaErrors(fmt.Sprint(a))
 }
 
@@ -1466,6 +1682,10 @@ func (i *VerifiedBiZoneIRPIncident) SetGossopkaKeyLink(v string) error {
 
 // SetAnyGossopkaKeyLink для поля 'gossopka_key_link'
 func (i *VerifiedBiZoneIRPIncident) SetAnyGossopkaKeyLink(a any) error {
+	if a == nil {
+		return nil
+	}
+
 	return i.SetGossopkaKeyLink(fmt.Sprint(a))
 }
 
