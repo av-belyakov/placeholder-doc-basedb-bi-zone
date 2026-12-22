@@ -6,6 +6,7 @@ package datamodels
 
 // VerifiedBiZoneIRPIncident основной объект типа 'Incident'
 type VerifiedBiZoneIRPIncident struct {
+	Event Event `json:"event"` // не стандартное поле для IRP BI.ZONE (временное решение)
 	AdditionalInformation
 	Tags                      []IRPTagType       `json:"tags,omitempty"`
 	Watchers                  []WatchersType     `json:"watchers,omitempty"`
@@ -110,4 +111,23 @@ type WatchersType struct {
 	Patronimic string `json:"patronimic"`
 	Id         uint64 `json:"id"`
 	IsActive   bool   `json:"is_active"`
+}
+
+// ------ временное решение ------
+
+// Event не стандартное поле для IRP BI.ZONE (добавлено времено)
+type Event struct {
+	Object EventObject `json:"object"`
+	/*+*/ StartDate string `json:"startDate"` //	e.StartDate = supportingfunctions.GetDateTimeFormatRFC3339(int64(tmp))
+	ObjectId        string `json:"objectId"`
+	Operation       string `json:"operation"`
+}
+
+type EventObject struct {
+	/*+*/ CreatedAt string `json:"createdAt,omitempty"` //дата создания в формате RFC3339
+	/*+*/ Status string `json:"status,omitempty"` //статус
+	/*+*/ Title string `json:"title,omitempty"` //заголовок
+	/*+*/ Description string `json:"description,omitempty"` //описание
+	/*+*/ CaseId string/*uint64*/ `json:"caseId,omitempty"` //уникальный идентификатор дела
+	/*+*/ Severity uint64 `json:"severity,omitempty"` //строгость
 }

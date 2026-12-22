@@ -120,6 +120,8 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 						return
 					}
 
+					logger.Send("info", fmt.Sprintf("incident '%s' has been received from the Kafka message broker", data.Id))
+
 					// сохраняем объект для отложеного выполнения
 					// ожидание истечения времени из параметра storageObject[n].timeSending
 					storage.AddObject(
