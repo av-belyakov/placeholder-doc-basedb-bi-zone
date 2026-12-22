@@ -76,7 +76,6 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 		log.Fatal("start module 'databasestorageapi':", err)
 	}
 
-	decoder := decoderjsondocuments.New(logging)
 	go func() {
 		for {
 			select {
@@ -97,7 +96,7 @@ func TestUpdateIncidentFromFile(t *testing.T) {
 	chData := make(chan any, 1)
 
 	t.Run("Тест 1. Генерирование проверенного документа содержащего данные по инциденту", func(t *testing.T) {
-		ch, err := decoder.Start(ctx, incidentRaw)
+		ch, err := decoderjsondocuments.JsonDecoder(t.Context(), incidentRaw)
 		assert.NoError(t, err)
 
 		id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)

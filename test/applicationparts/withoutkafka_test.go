@@ -227,7 +227,6 @@ func handlerIncidentId(
 	apiDBS *databasestorageapi.DatabaseStorage,
 ) int {
 	var count int
-	decoder := decoderjsondocuments.New(logger)
 
 	for {
 		select {
@@ -261,7 +260,7 @@ func handlerIncidentId(
 				continue
 			}
 
-			ch, err := decoder.Start(ctx, response)
+			ch, err := decoderjsondocuments.JsonDecoder(ctx, response)
 			if err != nil {
 				fmt.Println(err)
 

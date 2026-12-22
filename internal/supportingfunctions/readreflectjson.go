@@ -93,6 +93,14 @@ func (ej *ElementsFromJson) isExistFieldBranch(v string) bool {
 	return slices.Contains(ej.listAcceptedFields, v)
 }
 
+// ProcessingAnyJson обрабатывает JSON объект, возвращает результат, содержащий перечень путей
+// до элемента и значение элемента с указанием его имени и типа
+/*func ProcessingAnyJson(ctx context.Context, data []byte) ([]map[string]Element, error) {
+	chRes := make(chan chResult)
+	newElements := NewElementsFromJson()
+
+}*/
+
 // GetElementsFromJson читает JSON объект методом рефлексии, возвращает результат, содержащий перечень путей
 // до элемента и значение элемента с указанием его имени и типа
 func GetElementsFromJson(ctx context.Context, data []byte) ([]map[string]Element, error) {

@@ -1,13 +1,5 @@
 package decoderjsondocuments
 
-import (
-	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/interfaces"
-)
-
-type DecoderJsonDocuments struct {
-	logger interfaces.Logger
-}
-
 // ChanInputSettings параметры канала декодера JSON документов
 type ChanInputSettings struct {
 	Value       any    //любые передаваемые данные
