@@ -32,7 +32,7 @@ KAFKA:
   ssl_server_name: kafka-cluster-kafka-bootstrap # имя сервера kafka указанное в сертификате клиента
 TEMPORARYSTORAGE:
   storage_object_ttl: 180
-  storage_delay_to_send_object: 10
+  storage_delay_to_send_object: 15
 DATABASESTORAGE:
   host: datahook.cloud.gcm
   port: 9200
