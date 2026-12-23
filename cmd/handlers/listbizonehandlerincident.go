@@ -7,29 +7,48 @@ import (
 // NewListBiZoneHandlerIncident начальный обработчик событий топика 'socd-soar-prod-issue-v1'
 func NewListBiZoneHandlerIncident(i *datamodels.VerifiedBiZoneIRPIncident) map[string][]func(any) error {
 	return map[string][]func(any) error{
-		"id":                           {i.SetAnyID},
-		"tlp":                          {i.SetAnyTLP},
-		"key":                          {i.SetAnyKey},
-		"gti_id":                       {i.SetAnyGtiId},
-		"status":                       {i.SetAnyStatus},
-		"source":                       {i.SetAnySource},
-		"system":                       {i.SetAnySystem},
-		"service":                      {i.SetAnyService},
-		"summary":                      {i.SetAnySummary},
-		"_source":                      {i.SetAnyUnderlineSource},
-		"created":                      {i.SetAnyCreated},
-		"updated":                      {i.SetAnyUpdated},
-		"fp_type":                      {i.SetAnyFpType},
-		"assignee":                     {i.SetAnyAssignee},
-		"priority":                     {i.SetAnyPriority},
-		"mitre_cov":                    {i.SetAnyMitreCov},
-		"tenant_id":                    {i.SetAnyTenantId},
-		"timestamp":                    {i.SetAnyTimestamp},
-		"issue_type":                   {i.SetAnyIssueType},
-		"gossopka_id":                  {i.SetAnyGossopkaId},
-		"external_id":                  {i.SetAnyExternalId},
-		"attack_type":                  {i.SetAnyAttackType},
-		"description":                  {i.SetAnyDescription},
+		"id":  {i.SetAnyID},
+		"tlp": {i.SetAnyTLP},
+		"key": {
+			i.SetAnyKey,
+			i.Event.Object.SetAnyCaseId, // временное решение
+		},
+		"gti_id": {i.SetAnyGtiId},
+		"status": {
+			i.SetAnyStatus,
+			i.Event.Object.SetAnyStatus, // временное решение
+		},
+		"primary_category_ref.title": {
+			i.Event.Object.SetAnyTitle, // временное решение
+		},
+		"source":  {i.SetAnySource},
+		"system":  {i.SetAnySystem},
+		"service": {i.SetAnyService},
+		"summary": {i.SetAnySummary},
+		"_source": {i.SetAnyUnderlineSource},
+		"created": {
+			i.SetAnyCreated,
+			i.Event.SetAnyStartDate,        // временное решение
+			i.Event.Object.SetAnyCreatedAt, // временное решение
+		},
+		"updated":  {i.SetAnyUpdated},
+		"fp_type":  {i.SetAnyFpType},
+		"assignee": {i.SetAnyAssignee},
+		"priority": {
+			i.SetAnyPriority,
+			i.Event.Object.SetAnySeverity, // временное решение
+		},
+		"mitre_cov":   {i.SetAnyMitreCov},
+		"tenant_id":   {i.SetAnyTenantId},
+		"timestamp":   {i.SetAnyTimestamp},
+		"issue_type":  {i.SetAnyIssueType},
+		"gossopka_id": {i.SetAnyGossopkaId},
+		"external_id": {i.SetAnyExternalId},
+		"attack_type": {i.SetAnyAttackType},
+		"description": {
+			i.SetAnyDescription,
+			i.Event.Object.SetAnyDescription,
+		},
 		"updated_all":                  {i.SetAnyUpdatedAll},
 		"fake_prefix":                  {i.SetAnyFakePrefix},
 		"gossopka_key":                 {i.SetAnyGossopkaKey},

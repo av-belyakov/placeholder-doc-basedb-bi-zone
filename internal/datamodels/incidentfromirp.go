@@ -14,6 +14,7 @@ func NewVerifiedBiZoneIRPIncident() *VerifiedBiZoneIRPIncident {
 	oldTime := time.Date(1970, time.January, 1, 0, 0, 0, 1, time.UTC).Format(time.RFC3339)
 
 	return &VerifiedBiZoneIRPIncident{
+		Event:                  *NewEvent(), // временное решение
 		Tags:                   []IRPTagType(nil),
 		ObservedIocs:           []ObservedIocsType(nil),
 		SecondaryCategoryRef:   []CategoryRefType(nil),
