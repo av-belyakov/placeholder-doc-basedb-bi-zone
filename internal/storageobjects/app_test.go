@@ -113,12 +113,12 @@ func TestStorageObjects(t *testing.T) {
 		assert.Equal(t, s.Len(), 0)
 	})
 
-	ctx, cancel := context.WithCancel(context.Background())
-	ctx.Done()
-	assert.Nil(t, ctx.Err())
+	testCtx, cancel := context.WithCancel(context.Background())
+	testCtx.Done()
+	assert.Nil(t, testCtx.Err())
 
 	cancel()
-	assert.Error(t, ctx.Err())
+	assert.Error(t, testCtx.Err())
 }
 
 type Element struct {

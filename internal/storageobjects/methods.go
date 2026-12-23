@@ -23,29 +23,21 @@ func (s *StorageObjects[T]) Start(ctx context.Context) {
 				return
 
 			case <-tick.C:
-				if s.Len() == 0 {
+				//ищем самый старый объект и, если пришло время его отправки,
+				//забираем его из хранилища; поиск, проверка времени отправки
+				//и удаление выполняются в рамках одной блокировки, что исключает
+				//гонки данных с конкурентными AddObject
+				obj, ok := s.getOldestObjectForSending()
+				if !ok {
 					continue
 				}
 
-				//ищем самый старый объект
-				index := s.getOldestIndexObject()
-				//если ничего не было найдено, вероятно пустое хранилище
-				if index == -1 {
-					continue
-				}
-
-				//проверяем, подошло ли время отправки объекта
-				if time.Now().After(s.storage.objects[index].timeSending) {
-					//забираем объект из хранилища
-					obj := s.getObject(index)
-
-					//отправка объекта в канал после истечения таймаута
-					s.chanOut <- StorageObjectData[T]{
-						Id:          obj.id,
-						Data:        obj.element,
-						ObjectType:  obj.objectType,
-						TimeCreated: obj.timeCreated,
-					}
+				//отправка объекта в канал после истечения таймаута
+				s.chanOut <- StorageObjectData[T]{
+					Id:          obj.id,
+					Data:        obj.element,
+					ObjectType:  obj.objectType,
+					TimeCreated: obj.timeCreated,
 				}
 
 			case <-tickerDel.C:
@@ -112,42 +104,38 @@ func (s *StorageObjects[T]) GetObjects() <-chan StorageObjectData[T] {
 	return s.chanOut
 }
 
-// getObject возвращает объект по индексу и удаляет его из хранилища
-func (s *StorageObjects[T]) getObject(index int) object[T] {
+// getOldestObjectForSending находит в хранилище самый старый объект и, если
+// истекло время его отправки (timeSending), удаляет объект из хранилища и
+// возвращает его. Поиск самого старого объекта, проверка времени отправки
+// и удаление выполняются в рамках одной блокировки
+func (s *StorageObjects[T]) getOldestObjectForSending() (object[T], bool) {
 	s.storage.mtx.Lock()
 	defer s.storage.mtx.Unlock()
 
-	obj := s.storage.objects[index]
+	if len(s.storage.objects) == 0 {
+		return object[T]{}, false
+	}
 
-	s.storage.objects[index] = s.storage.objects[len(s.storage.objects)-1]
-	s.storage.objects = s.storage.objects[:len(s.storage.objects)-1]
-
-	return obj
-}
-
-// getOldestObject возвращает индекс самого старого объекта
-func (s *StorageObjects[T]) getOldestIndexObject() int {
-	var timeCreated time.Time
-	index := -1
-
-	s.storage.mtx.RLock()
-	defer s.storage.mtx.RUnlock()
-
-	for k, v := range s.storage.objects {
-		if index == -1 {
+	//ищем самый старый объект
+	index := 0
+	for k := 1; k < len(s.storage.objects); k++ {
+		if s.storage.objects[k].timeCreated.Before(s.storage.objects[index].timeCreated) {
 			index = k
-			timeCreated = v.timeCreated
-
-			continue
-		}
-
-		if v.timeCreated.Before(timeCreated) {
-			index = k
-			timeCreated = v.timeCreated
 		}
 	}
 
-	return index
+	obj := s.storage.objects[index]
+
+	//время отправки объекта еще не наступило
+	if time.Now().Before(obj.timeSending) {
+		return object[T]{}, false
+	}
+
+	//удаляем объект из хранилища
+	s.storage.objects[index] = s.storage.objects[len(s.storage.objects)-1]
+	s.storage.objects = s.storage.objects[:len(s.storage.objects)-1]
+
+	return obj, true
 }
 
 // deleteObjectAfterLifetimeExpired удаляет все объекты у которых истекло время жизни
@@ -155,17 +143,25 @@ func (s *StorageObjects[T]) deleteObjectsAfterLifetimeExpired() {
 	s.storage.mtx.Lock()
 	defer s.storage.mtx.Unlock()
 
-	index := -1
-	for k, v := range s.storage.objects {
-		if v.timeExpiry.Before(time.Now()) {
-			index = k
-
-			break
+	// однопроходная компактизация: живые объекты перекочевывают в начало слайса,
+	// просроченные пропускаются; изменять длину слайса во время итерации нельзя,
+	// иначе часть элементов будет пропущена, а выход за границы вызовет панику
+	now := time.Now()
+	j := 0
+	for _, v := range s.storage.objects {
+		if v.timeExpiry.Before(now) {
+			continue
 		}
+
+		s.storage.objects[j] = v
+		j++
 	}
 
-	if index != -1 {
-		s.storage.objects[index] = s.storage.objects[len(s.storage.objects)-1]
-		s.storage.objects = s.storage.objects[:len(s.storage.objects)-1]
+	// обнуляем «хвост», чтобы не удерживать ссылки на удаленные объекты
+	var zero object[T]
+	for i := j; i < len(s.storage.objects); i++ {
+		s.storage.objects[i] = zero
 	}
+
+	s.storage.objects = s.storage.objects[:j]
 }
