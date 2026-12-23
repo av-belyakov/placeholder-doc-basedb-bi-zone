@@ -2,7 +2,8 @@ package databasestorageapi_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"log"
@@ -106,7 +107,7 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 	}
 
 	t.Run("Добавление в инциденты хранящиеся в БД дополнительной информации о сенсорах", func(t *testing.T) {
-		request, err := json.MarshalIndent(response.ResponseSensorsInformation{
+		request, err := json.Marshal(response.ResponseSensorsInformation{
 			Informations: []response.SensorInformation{
 				{
 					INN:                      "7703602065",
@@ -120,7 +121,7 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 			},
 			Source: "test-source",
 			TaskId: Elasticsearch_Index + ":" + Special_UUID,
-		}, "", " ")
+		}, jsontext.WithIndent(" "))
 		assert.NoError(t, err)
 
 		err = apiDBS.AddSensorInformation_Test(ctx, request)
@@ -174,7 +175,10 @@ func TestUpdateSensorInformationToIncident(t *testing.T) {
 			},
 		}
 
-		request, err := json.MarshalIndent(datamodels.AdditionalInformationIpAddress{IpAddresses: geoIpInfo}, "", " ")
+		request, err := json.Marshal(
+			datamodels.AdditionalInformationIpAddress{IpAddresses: geoIpInfo},
+			jsontext.WithIndent(" "),
+		)
 		assert.NoError(t, err)
 
 		err = apiDBS.AddGeoIPInformation_Test(ctx, request)

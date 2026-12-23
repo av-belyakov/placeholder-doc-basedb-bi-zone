@@ -2,7 +2,7 @@ package databasestorageapi
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -83,7 +83,7 @@ func (dbs *DatabaseStorage) addIRPIncident(ctx context.Context, a any) error {
 			err := supportingfunctions.CustomError(err)
 			dbs.logger.Send("error", err.Error())
 
-			return err
+			return supportingfunctions.CustomError(err)
 		}
 
 		existingIndexes = append(existingIndexes, currentIndex)
@@ -99,7 +99,7 @@ func (dbs *DatabaseStorage) addIRPIncident(ctx context.Context, a any) error {
 		// запрос на обогащение документа дополнительной информацией
 		go sendAdditionalInformationRequest(idAddInfo, newDocument, dbs.GetChannelFromModule, dbs.logger)
 
-		return supportingfunctions.CustomError(err)
+		return nil
 	}
 
 	// устанавливаем максимальный лимит количества полей для всех индексов которые

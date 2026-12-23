@@ -39,7 +39,10 @@ func TestIncidentDocumentGenerationWithFile(t *testing.T) {
 		}
 	}()
 
-	id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(decoder.Start(caseRaw))
+	ch, err := decoder.Start(ctx, caseRaw)
+	assert.NoError(t, err)
+
+	id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)
 	assert.NoError(t, err)
 
 	fmt.Println("\nID:", id)

@@ -39,7 +39,10 @@ func TestAlertDocumentWithFile(t *testing.T) {
 		}
 	}()
 
-	id, verifedBiZoneAlert, listRawFields, err := documentgenerator.BiZoneAlertsGenerator(decoder.Start(alertRaw))
+	ch, err := decoder.Start(ctx, alertRaw)
+	assert.NoError(t, err)
+
+	id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)
 	assert.NoError(t, err)
 
 	fmt.Println("\nID:", id)

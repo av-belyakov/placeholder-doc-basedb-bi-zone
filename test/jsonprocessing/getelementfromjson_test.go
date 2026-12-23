@@ -58,6 +58,7 @@ func BenchmarkProcessingAnyJSON(b *testing.B) {
 			}
 		}
 	})
+	
 
 	b.Run("Test function 'ProcessingAnyJSON'", func(b *testing.B) {
 		for b.Loop() {

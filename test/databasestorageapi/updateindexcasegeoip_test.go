@@ -2,7 +2,8 @@ package databasestorageapi_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"os"
@@ -68,7 +69,10 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 	}
 
 	decoder := decoderjsondocuments.New(logging)
-	chDecode := decoder.Start(b)
+	chDecode, err := decoder.Start(ctx, b)
+	if err != nil {
+		return rootId, verifiedAlert, err
+	}
 
 	logging := helpers.NewLogging()
 
@@ -91,7 +95,7 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 		}
 	}(ctx, logging)
 
-	rootId, verifiedAlert, _, err = documentgenerator.BiZoneAlertsGenerator(chDecode)
+	rootId, verifiedAlert, _, err = documentgenerator.GeneratingVerifiedDocumentFromAlerts(chDecode)
 	if err != nil {
 		return rootId, verifiedAlert, err
 	}
@@ -171,9 +175,10 @@ func TestUpdateIndexCaseGeoIp(t *testing.T) {
 
 	t.Log("underlineId:", underlineId)
 
-	request, err := json.MarshalIndent(datamodels.AdditionalInformationIpAddress{
-		IpAddresses: listIPAddress,
-	}, "", " ")
+	request, err := json.Marshal(
+		datamodels.AdditionalInformationIpAddress{IpAddresses: listIPAddress},
+		jsontext.WithIndent(" "),
+	)
 	assert.NoError(t, err)
 
 	time.Sleep(2 * time.Second)

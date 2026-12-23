@@ -93,7 +93,10 @@ func TestAlertDocument(t *testing.T) {
 			t.Log("Received new message...")
 			t.Logf("Received message:%s\n\n", string(msg.Data))
 			decoder := decoderjsondocuments.New(logging)
-			id, verifedBiZoneAlert, listRawFields, err := documentgenerator.BiZoneAlertsGenerator(decoder.Start(msg.Data))
+			ch, err := decoder.Start(ctx, msg.Data)
+			assert.NoError(t, err)
+
+			id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)
 			assert.NoError(t, err)
 
 			t.Log("with id:", id)

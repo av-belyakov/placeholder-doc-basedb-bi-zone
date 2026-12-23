@@ -1,162 +1,115 @@
 package decoderjsondocuments
 
 import (
-	"fmt"
-	"reflect"
+	"context"
+	"encoding/json/v2"
+	"errors"
+	"strings"
 
 	"github.com/av-belyakov/placeholder_doc-basedb_bi.zone/interfaces"
 )
 
-func processingReflectAnySimpleType(chInput chan<- interfaces.CustomJsonDecoder, name any, anyType any, fieldBranch string) any {
-	var nameStr string
-	r := reflect.TypeOf(anyType)
+// StartTest инициализация обработки
+func JsonDecoder(ctx context.Context, b []byte) (chan interfaces.CustomJsonDecoder, error) {
+	ch := make(chan interfaces.CustomJsonDecoder)
 
-	if n, ok := name.(int); ok {
-		nameStr = fmt.Sprint(n)
-	} else if n, ok := name.(string); ok {
-		nameStr = n
+	var root any
+	if err := json.Unmarshal(b, &root); err != nil {
+		return nil, err
+	}
+ 
+	switch root := root.(type) {
+	case map[string]any:
+		if len(root) == 0 {
+			return nil, errors.New("error decoding the json file, it may be empty")
+		}
+	case []any:
+		if len(root) == 0 {
+			return nil, errors.New("error decoding the json message, it may be empty")
+		}
+	default:
+		return nil, errors.New("unsupported json: expected object or array")
 	}
 
-	if r == nil {
-		return anyType
+	go func() {
+		collect(ctx, root, "", ch)
+
+		close(ch)
+	}()
+
+	return ch, nil
+}
+
+// collect обходит дерево и отправляет в канал скалярные значения
+func collect(ctx context.Context, node any, branch string, ch chan<- interfaces.CustomJsonDecoder) {
+	if ctx.Err() != nil {
+		return
 	}
 
-	switch r.Kind() {
-	case reflect.String:
-		result := reflect.ValueOf(anyType).String()
-		chInput <- &ChanInputSettings{
-			FieldName:   nameStr,
+	switch v := node.(type) {
+	case map[string]any:
+		for key, val := range v {
+			collect(ctx, val, joinKey(branch, key), ch)
+
+			//collect(ctx, val, branch, ch)
+		}
+
+	case []any:
+		for _, val := range v {
+			//
+			// индекс в ветке обязателен, иначе элементы массива
+			// перезаписывают друг друга в out
+			//
+			//collect(ctx, val, joinKey(branch, strconv.Itoa(i)), ch)
+			//
+			collect(ctx, val, branch, ch)
+		}
+
+	case string:
+		ch <- &ChanInputSettings{
+			FieldName:   leafName(branch),
 			ValueType:   "string",
-			Value:       result,
-			FieldBranch: fieldBranch,
+			Value:       v,
+			FieldBranch: branch,
 		}
 
-		return result
-
-	case reflect.Int, reflect.Int16, reflect.Int32, reflect.Int64:
-		result := reflect.ValueOf(anyType).Int()
-		chInput <- &ChanInputSettings{
-			FieldName:   nameStr,
-			ValueType:   "int",
-			Value:       result,
-			FieldBranch: fieldBranch,
-		}
-
-		return result
-
-	case reflect.Uint, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		result := reflect.ValueOf(anyType).Uint()
-		chInput <- &ChanInputSettings{
-			FieldName:   nameStr,
-			ValueType:   "uint",
-			Value:       result,
-			FieldBranch: fieldBranch,
-		}
-
-		return result
-
-	case reflect.Float32, reflect.Float64:
-		result := reflect.ValueOf(anyType).Float()
-		chInput <- &ChanInputSettings{
-			FieldName:   nameStr,
-			ValueType:   "float",
-			Value:       result,
-			FieldBranch: fieldBranch,
-		}
-
-		return result
-
-	case reflect.Bool:
-		result := reflect.ValueOf(anyType).Bool()
-		chInput <- &ChanInputSettings{
-			FieldName:   nameStr,
+	case bool:
+		ch <- &ChanInputSettings{
+			FieldName:   leafName(branch),
 			ValueType:   "bool",
-			Value:       result,
-			FieldBranch: fieldBranch,
+			Value:       v,
+			FieldBranch: branch,
 		}
 
-		return result
-	}
+	case float64:
+		ch <- &ChanInputSettings{
+			FieldName:   leafName(branch),
+			ValueType:   "float64",
+			Value:       v,
+			FieldBranch: branch,
+		}
 
-	return anyType
+	case nil:
+		ch <- &ChanInputSettings{
+			FieldName:   leafName(branch),
+			ValueType:   "nil",
+			FieldBranch: branch,
+		}
+	}
 }
 
-func processingReflectMap(chInput chan<- interfaces.CustomJsonDecoder, l map[string]any, fieldBranch string) map[string]any {
-	var (
-		newMap  map[string]any
-		newList []any
-	)
-	nl := map[string]any{}
-
-	for k, v := range l {
-		var fbTmp string
-		r := reflect.TypeOf(v)
-
-		if r == nil {
-			continue
-		}
-
-		fbTmp = fieldBranch
-		if fbTmp == "" {
-			fbTmp += k
-		} else {
-			fbTmp += "." + k
-		}
-
-		switch r.Kind() {
-		case reflect.Map:
-			if v, ok := v.(map[string]any); ok {
-				newMap = processingReflectMap(chInput, v, fbTmp)
-				nl[k] = newMap
-			}
-
-		case reflect.Slice:
-			if v, ok := v.([]any); ok {
-				newList = processingReflectSlice(chInput, v, fbTmp)
-				nl[k] = newList
-			}
-
-		default:
-			nl[k] = processingReflectAnySimpleType(chInput, k, v, fbTmp)
-		}
+func leafName(branch string) string {
+	if _, after, ok := strings.CutLast(branch, "."); ok {
+		return after
 	}
 
-	return nl
+	return branch
 }
 
-func processingReflectSlice(chInput chan<- interfaces.CustomJsonDecoder, l []any, fieldBranch string) []any {
-	var (
-		newMap  map[string]any
-		newList []any
-	)
-	nl := make([]any, 0, len(l))
-
-	for k, v := range l {
-		r := reflect.TypeOf(v)
-
-		if r == nil {
-			continue
-		}
-
-		switch r.Kind() {
-		case reflect.Map:
-			if v, ok := v.(map[string]any); ok {
-				newMap = processingReflectMap(chInput, v, fieldBranch)
-
-				nl = append(nl, newMap)
-			}
-
-		case reflect.Slice:
-			if v, ok := v.([]any); ok {
-				newList = processingReflectSlice(chInput, v, fieldBranch)
-
-				nl = append(nl, newList...)
-			}
-
-		default:
-			nl = append(nl, processingReflectAnySimpleType(chInput, k, v, fieldBranch))
-		}
+func joinKey(branch, key string) string {
+	if branch == "" {
+		return key
 	}
 
-	return nl
+	return branch + "." + key
 }

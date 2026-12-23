@@ -48,8 +48,6 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 	storage.Start(ctx)
 
 	go func() {
-		decoder := decoderjsondocuments.New(logger)
-
 		for {
 			select {
 			case <-ctx.Done():
@@ -88,7 +86,7 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 							return
 						}
 
-						chanDecoder, err := decoder.Start(ctx, msg.Data)
+						chanDecoder, err := decoderjsondocuments.JsonDecoder(ctx, msg.Data)
 						if err != nil {
 							logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("decoder a document type alert - %w", err)).Error())
 						}
@@ -159,7 +157,7 @@ func (r *ApplicationRouter) Start(ctx context.Context) error {
 						return
 					}
 
-					chanDecoder, err := decoder.Start(ctx, response)
+					chanDecoder, err := decoderjsondocuments.JsonDecoder(ctx, response)
 					if err != nil {
 						logger.Send("error", supportingfunctions.CustomError(fmt.Errorf("decoder a document type incident - %w", err)).Error())
 					}
