@@ -68,8 +68,7 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 		return rootId, verifiedAlert, err
 	}
 
-	decoder := decoderjsondocuments.New(logging)
-	chDecode, err := decoder.Start(ctx, b)
+	ch, err := decoderjsondocuments.JsonDecoder(ctx, b)
 	if err != nil {
 		return rootId, verifiedAlert, err
 	}
@@ -95,7 +94,7 @@ func CreateTestCase(ctx context.Context, filePath string) (string, *datamodels.V
 		}
 	}(ctx, logging)
 
-	rootId, verifiedAlert, _, err = documentgenerator.GeneratingVerifiedDocumentFromAlerts(chDecode)
+	rootId, verifiedAlert, _, err = documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)
 	if err != nil {
 		return rootId, verifiedAlert, err
 	}

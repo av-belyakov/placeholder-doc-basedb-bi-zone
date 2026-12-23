@@ -44,8 +44,7 @@ func TestReceiveFromChan(t *testing.T) {
 	}(ctx, logger)
 
 	t.Run("Test 1", func(t *testing.T) {
-		decoder := decoderjsondocuments.New(logger)
-		ch, err := decoder.Start(ctx, dataByte)
+		ch, err := decoderjsondocuments.JsonDecoder(t.Context(), dataByte)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -60,9 +59,7 @@ func TestReceiveFromChan(t *testing.T) {
 	})
 
 	t.Run("Test 2", func(t *testing.T) {
-		decoder := decoderjsondocuments.New(logger)
-
-		ch, err := decoder.Start(ctx, dataByte)
+		ch, err := decoderjsondocuments.JsonDecoder(t.Context(), dataByte)
 		if err != nil {
 			log.Fatal(err)
 		}

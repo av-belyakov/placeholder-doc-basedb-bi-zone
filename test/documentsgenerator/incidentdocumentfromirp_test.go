@@ -45,7 +45,6 @@ func TestGetIncidentDocumentFromIRP(t *testing.T) {
 
 	logging := documentsgenerator.NewLogging()
 
-	decoder := decoderjsondocuments.New(logging)
 	go func() {
 		for {
 			select {
@@ -88,7 +87,7 @@ func TestGetIncidentDocumentFromIRP(t *testing.T) {
 	})
 
 	t.Run(fmt.Sprintf("Обрабатываем полученные от IRP данные по инциденту №%s", Incident_Number), func(t *testing.T) {
-		ch, err := decoder.Start(ctx, data)
+		ch, err := decoderjsondocuments.JsonDecoder(t.Context(), data)
 		assert.NoError(t, err)
 
 		uuid, verifiedIncedent, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)

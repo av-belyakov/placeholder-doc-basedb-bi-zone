@@ -92,8 +92,7 @@ func TestAlertDocument(t *testing.T) {
 		for msg := range kafkaApiModule.GetChannelFromModule() {
 			t.Log("Received new message...")
 			t.Logf("Received message:%s\n\n", string(msg.Data))
-			decoder := decoderjsondocuments.New(logging)
-			ch, err := decoder.Start(ctx, msg.Data)
+			ch, err := decoderjsondocuments.JsonDecoder(t.Context(), msg.Data)
 			assert.NoError(t, err)
 
 			id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)

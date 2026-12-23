@@ -25,7 +25,6 @@ func TestAlertDocumentWithFile(t *testing.T) {
 
 	logging := documentsgenerator.NewLogging()
 
-	decoder := decoderjsondocuments.New(logging)
 	go func() {
 		for {
 			select {
@@ -39,7 +38,7 @@ func TestAlertDocumentWithFile(t *testing.T) {
 		}
 	}()
 
-	ch, err := decoder.Start(ctx, alertRaw)
+	ch, err := decoderjsondocuments.JsonDecoder(t.Context(), alertRaw)
 	assert.NoError(t, err)
 
 	id, verifedBiZoneAlert, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromAlerts(ch)

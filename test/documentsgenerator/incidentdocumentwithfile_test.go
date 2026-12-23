@@ -25,7 +25,6 @@ func TestIncidentDocumentGenerationWithFile(t *testing.T) {
 
 	logging := documentsgenerator.NewLogging()
 
-	decoder := decoderjsondocuments.New(logging)
 	go func() {
 		for {
 			select {
@@ -39,7 +38,7 @@ func TestIncidentDocumentGenerationWithFile(t *testing.T) {
 		}
 	}()
 
-	ch, err := decoder.Start(ctx, caseRaw)
+	ch, err := decoderjsondocuments.JsonDecoder(t.Context(), caseRaw)
 	assert.NoError(t, err)
 
 	id, verifedData, listRawFields, err := documentgenerator.GeneratingVerifiedDocumentFromIncident(ch)
